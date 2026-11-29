@@ -1,0 +1,40 @@
+{% if context_phase == "AUTH" %}
+
+  {% if response.status == "verified" and not input.needs_dynamic_reply %}
+    {% set amount = emi_amount | spell_number(language_code) %}
+    {% set due = due_date | format_date(language_code) %}
+    {% if language_code == "hi-IN" %}
+      {% if days_overdue > 0 %}
+        धन्यवाद {{ first_name }} जी, verification हो गया है। आपके {{ loan_type_spoken }} की {{ amount }} की EMI {{ due }} को due थी, जो अब {{ days_overdue | overdue_phrase(language_code) }} से बकाया है। क्या आप आज इसका payment कर पाएँगे?
+      {% elif days_overdue == 0 %}
+        धन्यवाद {{ first_name }} जी, verification हो गया है। आपके {{ loan_type_spoken }} की {{ amount }} की EMI आज due है। क्या आप आज payment कर पाएँगे?
+      {% else %}
+        धन्यवाद {{ first_name }} जी, verification हो गया है। बस याद दिलाना था कि आपके {{ loan_type_spoken }} की {{ amount }} की EMI {{ due }} को due है। क्या आप समय पर payment कर पाएँगे?
+      {% endif %}
+    {% else %}
+      {% if days_overdue > 0 %}
+        Thank you, {{ first_name }}, you're verified. Your {{ loan_type_spoken }} EMI of {{ amount }} was due on {{ due }}, and it's now {{ days_overdue | overdue_phrase(language_code) }} overdue. Would you be able to clear it today?
+      {% elif days_overdue == 0 %}
+        Thank you, {{ first_name }}, you're verified. Just a quick reminder that your {{ loan_type_spoken }} EMI of {{ amount }} is due today. Will you be able to make the payment today?
+      {% else %}
+        Thank you, {{ first_name }}, you're verified. This is a friendly reminder that your {{ loan_type_spoken }} EMI of {{ amount }} is due on {{ due }}. Will you be able to pay it on time?
+      {% endif %}
+    {% endif %}
+
+  {% elif response.status == "not_verified" %}
+    {% if language_code == "hi-IN" %}
+      यह हमारे record से मेल नहीं खा रही। क्या आप अपनी पूरी जन्मतिथि एक बार फिर बता सकते हैं, दिन, महीना और साल?
+    {% else %}
+      That doesn't match our records. Could you please tell me your full date of birth once more, with the day, month and year?
+    {% endif %}
+
+  {% elif response.status == "verification_failed" %}
+    {% if language_code == "hi-IN" %}
+      चूँकि security check पूरा नहीं हो पाया, हम यह call आगे नहीं बढ़ा सकते। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो।
+    {% else %}
+      Since we couldn't complete the security check, we can't continue this call. Thank you for your time. Have a nice day.
+    {% endif %}
+
+  {% endif %}
+
+{% endif %}

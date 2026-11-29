@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* plain neutral greys — no tinted surfaces */
+  --color-ink-950: #0e0e10;
+  --color-ink-900: #141416;
+  --color-ink-850: #18181b;
+  --color-ink-800: #1f1f23;
+  --color-ink-700: #2b2b30;
+  --color-ink-600: #3a3a40;
+  /* the one accent: a quiet light grey (focus rings, links, active states) */
+  --color-lumen-300: #d4d4d8;
+  --color-lumen-400: #e4e4e7;
+  --color-lumen-500: #c4c4ca;
+  --color-lumen-600: #a1a1aa;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ink-950);
+  color: #e4e4e7;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a40 transparent;
+}
+
+.devanagari {
+  font-family: "Noto Sans Devanagari", var(--font-sans);
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.pulse-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+.caret::after {
+  content: "▍";
+  margin-left: 2px;
+  animation: caret 1s steps(1) infinite;
+  color: var(--color-lumen-400);
+}
+
+/* LiveKit BarVisualizer */
+.lk-audio-bar-visualizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+}
+.lk-audio-bar-visualizer .lk-audio-bar {
+  width: 10px;
+  min-height: 10px;
+  border-radius: 9999px;
+  background: #3a3a40;
+  transition: height 80ms ease, background 200ms ease;
+}
+.lk-audio-bar-visualizer .lk-audio-bar.lk-highlighted {
+  background: #e4e4e7;
+}
+.lk-audio-bar-visualizer[data-lk-va-state="thinking"] .lk-audio-bar.lk-highlighted {
+  background: #a1a1aa;
+}

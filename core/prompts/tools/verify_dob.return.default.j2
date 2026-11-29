@@ -1,0 +1,21 @@
+{% if context_phase == "AUTH" %}
+
+  {% if response.status == "verified" %}
+    {% if input.needs_dynamic_reply %}
+      The caller is verified. Thank them briefly, then give the EMI reminder from the account facts and address next_focus, in one or two short sentences.
+    {% else %}
+      The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it.
+    {% endif %}
+
+  {% elif response.status == "not_verified" %}
+    A retry request was already spoken. Wait for the caller to repeat their full date of birth, then call verify_dob again.
+
+  {% elif response.status == "verification_failed" %}
+    The call is closing. Say nothing more.
+
+  {% elif response.status == "already_verified" %}
+    The caller is already verified. Continue with the EMI conversation.
+
+  {% endif %}
+
+{% endif %}

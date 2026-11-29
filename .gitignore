@@ -1,0 +1,28 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+web/node_modules/
+web/dist/
+data/smoke/
+data/*.tmp
+data/**/*.tmp
+*.log
+
+# runtime data: call recordings, transcripts, traces, eval output, UI-chosen pipeline
+data/recordings/
+data/traces/
+data/call_outcomes.json
+data/eval_jobs/
+data/eval_results/
+data/latency_bench.json
+data/pipeline_config.json
+data/backups/
+KMS/
+web/*.tsbuildinfo
+
+# planning / spec docs (kept locally, not in git)
+SPEC.md
+DESLOPIFY_WORKBENCH.md
+CALL_AUDIT.md

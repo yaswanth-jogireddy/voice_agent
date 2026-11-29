@@ -1,0 +1,29 @@
+{% if context_phase == "LOAN" %}
+
+  {% if response.status == "recorded" %}
+    {% if input.needs_dynamic_reply %}
+      The promise to pay on {{ response.promised_date_spoken }} is recorded. Confirm the date briefly and address next_focus. Call send_payment_link if they asked for a link, follow the Transfer Workflow (<TRANSFER>) if escalation is needed, or close with the Hangup Workflow (<HANGUP>) once their intent is handled.
+    {% else %}
+      The date is recorded and the call is closing. Say nothing more.
+    {% endif %}
+
+  {% elif response.status == "recorded_far" %}
+    {% if input.needs_dynamic_reply %}
+      The promise to pay on {{ response.promised_date_spoken }} is recorded. It is more than a week away, so gently encourage paying earlier if they can, without pressure. Confirm the date briefly and address next_focus. Call send_payment_link if they asked for a link, follow the Transfer Workflow (<TRANSFER>) if escalation is needed, or close with the Hangup Workflow (<HANGUP>) once their intent is handled.
+    {% else %}
+      The date is recorded and the call is closing. Say nothing more.
+    {% endif %}
+
+  {% elif response.status == "not_allowed" %}
+    Caller is not verified.
+
+  {% elif response.status == "clarify_date" %}
+    {% if response.reason == "past" %}
+      That date is in the past. Ask the borrower politely which upcoming date they will pay on.
+    {% else %}
+      Ask the borrower politely to confirm the exact date.
+    {% endif %}
+
+  {% endif %}
+
+{% endif %}

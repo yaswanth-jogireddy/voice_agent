@@ -1,0 +1,7 @@
+{% if response.status == "tool_error" %}
+  {% if language_code == "hi-IN" %}
+    मेरी तरफ़ एक छोटी सी तकनीकी दिक्कत आ गई। क्या आप वह बात एक बार फिर कह सकते हैं?
+  {% else %}
+    I hit a small technical glitch on my side. Could you say that once more?
+  {% endif %}
+{% endif %}

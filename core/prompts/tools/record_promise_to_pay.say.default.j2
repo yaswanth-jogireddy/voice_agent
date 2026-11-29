@@ -1,0 +1,19 @@
+{% if context_phase == "LOAN" %}
+
+  {% if response.status == "recorded" and not input.needs_dynamic_reply %}
+    {% if language_code == "hi-IN" %}
+      जी ठीक है, मैंने {{ response.promised_date_spoken }} को payment की तारीख नोट कर ली है। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो।
+    {% else %}
+      Got it, I've noted your payment for {{ response.promised_date_spoken }}. Thank you for your time. Have a nice day.
+    {% endif %}
+
+  {% elif response.status == "recorded_far" and not input.needs_dynamic_reply %}
+    {% if language_code == "hi-IN" %}
+      जी ठीक है, मैंने {{ response.promised_date_spoken }} की तारीख नोट कर ली है। चूँकि यह एक हफ्ते से ज़्यादा दूर है, कृपया हो सके तो पहले payment करने की कोशिश करें। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो।
+    {% else %}
+      I've noted your payment for {{ response.promised_date_spoken }}. Since that's more than a week away, please try to pay earlier if you can. Thank you for your time. Have a nice day.
+    {% endif %}
+
+  {% endif %}
+
+{% endif %}

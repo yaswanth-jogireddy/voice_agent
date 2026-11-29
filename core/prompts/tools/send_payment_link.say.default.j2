@@ -1,0 +1,46 @@
+{% if context_phase == "LOAN" %}
+
+  {% if response.status == "in_progress" %}
+    {% if language_code == "hi-IN" %}
+      जी, मैं अभी payment link भेज रही हूँ...
+    {% else %}
+      Sure, sending that link over right now...
+    {% endif %}
+
+  {% elif response.status == "sent" and not input.needs_dynamic_reply %}
+    {% if language_code == "hi-IN" %}
+      हो गया, payment link {{ response.phone_last4_spoken }} पर खत्म होने वाले आपके नंबर पर SMS से भेज दिया है। क्या मैं आपकी और कोई मदद कर सकती हूँ?
+    {% else %}
+      Done, I've sent the payment link by SMS to your number ending in {{ response.phone_last4_spoken }}. Is there anything else I can help you with?
+    {% endif %}
+
+  {% elif response.status == "failed" %}
+    {% if response.error == "SMS_GATEWAY_TIMEOUT" %}
+      {% if language_code == "hi-IN" %}
+        अभी हमारा SMS system थोड़ा धीमा चल रहा है, इसलिए link नहीं जा पाया। आप Lumen Finance app से सीधे payment कर सकते हैं, या मैं थोड़ी देर में दोबारा कोशिश करूँ?
+      {% else %}
+        Our SMS system is running slow right now, so the link didn't go through. You can pay directly in the Lumen Finance app, or shall I try again in a bit?
+      {% endif %}
+    {% elif response.error == "RATE_LIMITED" %}
+      {% if language_code == "hi-IN" %}
+        लगता है हाल ही में आपके नंबर पर कुछ links भेजे जा चुके हैं, इसलिए अभी एक और नहीं भेज पा रही। आप Lumen Finance app में Pay EMI से कभी भी payment कर सकते हैं। क्या यह ठीक रहेगा?
+      {% else %}
+        It looks like a few links were sent to your number recently, so I can't send another one just now. You can pay anytime in the Lumen Finance app under Pay EMI. Would that work for you?
+      {% endif %}
+    {% elif response.error == "INVALID_NUMBER" %}
+      {% if language_code == "hi-IN" %}
+        आपके registered नंबर पर SMS नहीं जा पा रहा, शायद नंबर में कोई दिक्कत है। हमारी team का एक specialist इसे update करने के लिए आपसे संपर्क करेगा। तब तक आप Lumen Finance app से payment कर सकते हैं।
+      {% else %}
+        I'm unable to send the SMS to your registered number, there seems to be an issue with it. A specialist from our team will reach out to update it. Meanwhile, you can pay in the Lumen Finance app.
+      {% endif %}
+    {% else %}
+      {% if language_code == "hi-IN" %}
+        Link भेजने में एक छोटी सी तकनीकी दिक्कत आ गई। आप Lumen Finance app से payment कर सकते हैं, या मैं दोबारा कोशिश करूँ?
+      {% else %}
+        I ran into a small technical issue sending the link. You can pay in the Lumen Finance app, or would you like me to try again?
+      {% endif %}
+    {% endif %}
+
+  {% endif %}
+
+{% endif %}
