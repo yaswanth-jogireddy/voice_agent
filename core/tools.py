@@ -86,7 +86,10 @@ def _respond(
     if say:
         ctl.speak_static(say, kind=kind, action=action, allow_interruptions=allow_interruptions)
         spoken.append(say)
-    reply = (not say) or bool(inp.get("needs_dynamic_reply"))
+    # A spoken fixed line IS the reply: the LLM only writes the reply when the template renders
+    # nothing for this response (e.g. verified / sent / recorded with needs_dynamic_reply=True).
+    # Otherwise a dynamic flag on a retry / closing / failure line made Rhea speak twice.
+    reply = not say
     return ToolOutcome(result, reply_required=reply, mode="dynamic" if reply else "static", spoken=spoken)
 
 
@@ -195,19 +198,22 @@ async def run_send_payment_link(
     ctl: CallController,
     needs_dynamic_reply: bool = False,
     next_focus: Optional[str] = None,
+    language_code: Optional[str] = None,
     *,
     speech_id: Optional[str] = None,
 ) -> ToolOutcome:
     state = ctl.state
     borrower = state.borrower
-    lang = state.active_language
-    inp = {"needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus}
+    inp = {"needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus, "language_code": language_code}
 
     def respond(response: dict[str, Any], **kw: Any) -> ToolOutcome:
         return _respond(ctl, "send_payment_link", inp, response, **kw)
 
     if not state.verified or state.context_phase != "LOAN":  # defence in depth
         return respond({"status": "not_allowed"}, kind="link_not_allowed")
+    if language_code in SUPPORTED_LANGUAGES:
+        await ctl.set_language(language_code, source="send_payment_link")
+    lang = state.active_language
     if state.payment_link_sent:
         return respond({"status": "already_sent"}, kind="link_already_sent")
 
@@ -267,6 +273,7 @@ async def run_record_promise_to_pay(
     promised_date_iso: str,
     needs_dynamic_reply: bool = False,
     next_focus: Optional[str] = None,
+    language_code: Optional[str] = None,
     *,
     speech_id: Optional[str] = None,
 ) -> ToolOutcome:
@@ -281,15 +288,22 @@ async def run_record_promise_to_pay(
     No hang-up is forced. end_reason is never stamped here; it is committed when the
     hang-up / transfer actually runs."""
     state = ctl.state
-    lang = state.active_language
     parsed = _valid_iso_date(promised_date_iso)
-    inp = {"promised_date_iso": promised_date_iso, "needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus}
+    inp = {
+        "promised_date_iso": promised_date_iso,
+        "needs_dynamic_reply": needs_dynamic_reply,
+        "next_focus": next_focus,
+        "language_code": language_code,
+    }
 
     def respond(response: dict[str, Any], **kw: Any) -> ToolOutcome:
         return _respond(ctl, "record_promise_to_pay", inp, response, **kw)
 
     if not state.verified or state.context_phase != "LOAN":  # defence in depth
         return respond({"status": "not_allowed"}, kind="promise_not_allowed")
+    if language_code in SUPPORTED_LANGUAGES:
+        await ctl.set_language(language_code, source="record_promise_to_pay")
+    lang = state.active_language
     if parsed is None:  # malformed / missing date — generic fallback
         return respond({"status": "clarify_date", "reason": "unclear"}, kind="promise_clarify")
     if parsed < ctl.today:
@@ -334,6 +348,10 @@ async def _timed(ctl: CallController, name: str, args: dict[str, Any], coro) -> 
 
 
 _NEXT_FOCUS_DESC = "Max 8 words: what your next line must address (e.g. 'answer late fee question'). Null when needs_dynamic_reply is false."
+_LANGUAGE_CODE_DESC = (
+    "Optional, non-strict: 'en-IN' or 'hi-IN' if the caller clearly switched language in this turn "
+    "(so the tool speaks its line in the new language). Leave null to keep the current language."
+)
 
 
 @function_tool(
@@ -410,6 +428,7 @@ def continue_in_new_phase(ctl: CallController, context: Any, result: ToolResult 
 )
 async def send_payment_link(
     context: RunContext[CallController],
+    language_code: Annotated[Optional[str], Field(description=_LANGUAGE_CODE_DESC)] = None,
     needs_dynamic_reply: Annotated[
         bool,
         Field(
@@ -423,8 +442,13 @@ async def send_payment_link(
     next_focus: Annotated[Optional[str], Field(description=_NEXT_FOCUS_DESC)] = None,
 ) -> ToolResult | dict[str, Any]:
     ctl = context.userdata
-    args = {"needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus}
-    return await _timed(ctl, "send_payment_link", args, run_send_payment_link(ctl, needs_dynamic_reply, next_focus, speech_id=_speech_id(context)))
+    args = {"language_code": language_code, "needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus}
+    return await _timed(
+        ctl,
+        "send_payment_link",
+        args,
+        run_send_payment_link(ctl, needs_dynamic_reply, next_focus, language_code, speech_id=_speech_id(context)),
+    )
 
 
 @function_tool(
@@ -442,6 +466,7 @@ async def record_promise_to_pay(
     promised_date_iso: Annotated[
         str, Field(description="The promised payment date formatted strictly as YYYY-MM-DD (e.g. '2026-12-08').")
     ],
+    language_code: Annotated[Optional[str], Field(description=_LANGUAGE_CODE_DESC)] = None,
     needs_dynamic_reply: Annotated[
         bool,
         Field(
@@ -456,12 +481,17 @@ async def record_promise_to_pay(
     next_focus: Annotated[Optional[str], Field(description=_NEXT_FOCUS_DESC)] = None,
 ) -> ToolResult | dict[str, Any]:
     ctl = context.userdata
-    args = {"promised_date_iso": promised_date_iso, "needs_dynamic_reply": needs_dynamic_reply, "next_focus": next_focus}
+    args = {
+        "promised_date_iso": promised_date_iso,
+        "language_code": language_code,
+        "needs_dynamic_reply": needs_dynamic_reply,
+        "next_focus": next_focus,
+    }
     return await _timed(
         ctl,
         "record_promise_to_pay",
         args,
-        run_record_promise_to_pay(ctl, promised_date_iso, needs_dynamic_reply, next_focus, speech_id=_speech_id(context)),
+        run_record_promise_to_pay(ctl, promised_date_iso, needs_dynamic_reply, next_focus, language_code, speech_id=_speech_id(context)),
     )
 
 

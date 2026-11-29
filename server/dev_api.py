@@ -189,7 +189,7 @@ def _record_transcript(rec: dict[str, Any]) -> str:
 
 @router.post("/outcome/preview")
 def preview_outcome(body: OutcomeTryBody) -> dict[str, Any]:
-    """What the (unsaved) dispositions + rules do for a stored call: its facts, the rule's
+    """What the (unsaved) rules + config do for a stored call: its facts, the rule's
     verdict, whether Jev would be called at all (will_call_jev / skip_reason) and the exact
     Jev request. No model call."""
     require_dev()
@@ -203,16 +203,16 @@ def preview_outcome(body: OutcomeTryBody) -> dict[str, Any]:
     except oc.OutcomeConfigError as e:
         cfg, cfg_error = oc.load(), str(e)
     syntax = None
-    if body.rules is not None:
-        try:
-            oc._check_rules(body.rules)
-        except oc.OutcomeConfigError as e:
-            syntax = str(e)
+    rules_warnings: list[str] = []
+    try:
+        rules_warnings = oc._check_rules(body.rules if body.rules is not None else oc.rules_source())
+    except oc.OutcomeConfigError as e:
+        syntax = str(e)
     if syntax is None:
         plan = oc.plan(facts, cfg, body.rules)
     else:
         plan = {
-            "rule": {"outcome": None, "raw": "", "error": f"syntax error, {syntax}"},
+            "rule": {"outcome": None, "jev_escalation": False, "raw": "", "error": f"syntax error, {syntax}"},
             "will_call_jev": True,
             "skip_reason": None,
             "questions": oc.jev_questions(cfg, ask_outcome=True),
@@ -221,6 +221,7 @@ def preview_outcome(body: OutcomeTryBody) -> dict[str, Any]:
     return {
         "facts": facts,
         "rule": plan["rule"],
+        "rules_warnings": rules_warnings,
         "will_call_jev": plan["will_call_jev"],
         "skip_reason": plan["skip_reason"],
         "config_error": cfg_error,
@@ -277,7 +278,7 @@ async def run_outcome(body: OutcomeTryBody) -> dict[str, Any]:
         raise HTTPException(503, f"Jev unavailable: {e}") from e
     finally:
         await jev.aclose()
-    allowed = {d["id"] for d in cfg["dispositions"] if d["include_in_jev"]}
+    allowed = set(cfg["outcome"])
     jev_choice = decision.choice if decision is not None and decision.choice in allowed else None
     outcome = rule_outcome or jev_choice
     p = round(escalation.p_yes, 3) if escalation is not None else None

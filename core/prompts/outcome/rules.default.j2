@@ -1,9 +1,6 @@
-{# Render ONE disposition id (see the catalog above), or nothing: then Jev decides.
-   A disposition with "Skip Jev" on that is matched here means NO Jev request at all.
-   Example for a custom Python-only disposition "ptp_1_7" (add it to the catalog first),
-   placed before the generic promise branch:
-     {% elif ptp_days_away is not none and ptp_days_away >= 1 and ptp_days_away <= 7 %}
-       ptp_1_7 #}
+{# if / elif: render ONE snake_case id to set the outcome and skip Jev completely.
+   "<id> +jev" sets the outcome but still runs Jev's escalation check.
+   Render nothing to fall through to the else (config.json, decided by Jev). #}
 {% if not verified and failed_auth_attempts >= 2 %}
   verification_failed
 {% elif caller_turns == 0 %}

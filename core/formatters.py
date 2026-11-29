@@ -66,7 +66,7 @@ _LOAN_TYPES_HI = {
     "business loan": "बिज़नेस लोन",
     "education loan": "एजुकेशन लोन",
     "consumer durable loan": "कंज़्यूमर ड्यूरेबल लोन",
-    "credit card emi": "क्रेडिट कार्ड EMI",
+    "credit card": "क्रेडिट कार्ड",
 }
 
 

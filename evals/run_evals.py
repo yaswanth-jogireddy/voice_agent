@@ -39,7 +39,7 @@ from core.storage import get_borrower, load_outcomes, write_json_atomic  # noqa:
 from evals.borrower_sim import END, BorrowerSimulator  # noqa: E402
 from core.trace import build_turns, latency_profile  # noqa: E402
 from evals.metrics import deterministic_metrics, layers, p90, results_table, run_kpis, run_status, summarize  # noqa: E402
-from evals.scenarios import EVAL_TODAY, Scenario, get_scenarios  # noqa: E402
+from evals.scenarios import EVAL_TODAY, Scenario, get_scenarios, in_hindi  # noqa: E402
 
 logger = logging.getLogger("lumen.evals")
 LLM_CHOICE: dict[str, Any] = {"provider": None, "model": None}  # None -> .env default (LLM_PROVIDER)
@@ -189,6 +189,7 @@ async def run_conversation(scenario: Scenario, trial: int, judge: JevClient, tur
             "judge_error": judge_error,
             "outcome_record": outcome,
             "outcome_source": record.outcome_source,
+            "sim_backends": dict(sim.backends),  # which model wrote the simulated caller lines
             "expected": {
                 "verified": scenario.expected.verified,
                 "outcomes": list(scenario.expected.outcomes),
@@ -284,6 +285,7 @@ async def main() -> int:
     parser.add_argument("--only", nargs="*", default=None)
     parser.add_argument("--all", action="store_true", help="include optional extra scenarios")
     parser.add_argument("--label", default="")
+    parser.add_argument("--lang", choices=["hi"], default=None, help="hi: run every scenario as a full Hindi (Devanagari) call")
     parser.add_argument("--llm-provider", default=None, help="deepseek | gemini | sarvam (default: LLM_PROVIDER)")
     parser.add_argument("--llm-model", default=None, help="model id for the chosen provider (benchmark)")
     args = parser.parse_args()
@@ -302,6 +304,8 @@ async def main() -> int:
     LLM_CHOICE.update(provider=eff_provider, model=args.llm_model or (eff.llm_model if eff_provider == eff.llm_provider else None), label=f"{eff_provider}/{eff_model}")
 
     scenarios = get_scenarios(include_extra=args.all, only=args.only)
+    if args.lang == "hi":
+        scenarios = [in_hindi(s) for s in scenarios]
     jobs = [(s, t + 1) for s in scenarios for t in range(args.trials)]
     print(f"Running {len(jobs)} conversations ({len(scenarios)} scenarios x {args.trials} trials), concurrency {args.concurrency}")
     sem = asyncio.Semaphore(args.concurrency)
@@ -341,12 +345,13 @@ async def main() -> int:
         "config": {
             "llm_provider": eff_provider,
             "llm_model": eff_model,
-            "sim_model": settings.sim_llm_model,
+            "sim_model": (f"{settings.deepseek_model} (backup {settings.sim_llm_model})" if settings.sim_llm_provider == "deepseek" and settings.deepseek_api_key else settings.sim_llm_model),
             "trials": args.trials,
             "temperature": settings.llm_temperature,
             "thinking_level": settings.llm_thinking_level,
             "jev_model": settings.jev_model,
             "eval_today": EVAL_TODAY.isoformat(),
+            "lang": args.lang or "as-written",
         },
         "scenarios": [{"id": s.id, "title": s.title, "borrower_id": s.borrower_id, "persona": s.persona} for s in scenarios],
         "only": args.only,

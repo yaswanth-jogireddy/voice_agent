@@ -5,11 +5,11 @@ How a call ended is not an in-call tool: the LLM closes with <HANGUP> / <TRANSFE
 this module classifies it from the full transcript.
 1. Deterministic fields straight from CallState (verified, payment_link_sent,
    promise_to_pay_date).
-2. Outcome: the editable RULES first (Dispositions tab, core/prompts/outcome/rules.j2:
-   e.g. a recorded promise date decides it). If the rule's disposition has skip_jev on,
-   Jev is NOT called at all. Otherwise ONE Jev request with the editable questions:
-   `outcome` (choice, only when the rules rendered nothing) and `needs_human_escalation`
-   (noul, >= the threshold). Generic else -> a state-only fallback (no keyword matching).
+2. Outcome: `if / elif` = the editable RULES (Dispositions tab, core/prompts/outcome/rules.j2).
+   If they render a snake_case id, that is the outcome and Jev is NOT called at all
+   (`<id> +jev` still asks the escalation question). `else` = ONE Jev request built from
+   the flat config.json: the outcome question (any id in its "outcome" object) and the
+   escalation question (>= the threshold). Generic else -> a state-only fallback.
    Every date comes from the CALL's date (CallController.today), never the host clock.
 3. escalate_to_human = end_reason == TRANSFER or an in-call flag (invalid registered
    number) or Jev's escalation check — so a medical emergency that ends warmly with
@@ -167,9 +167,9 @@ async def build_outcome(
     source, confidence = ("rule", None) if outcome else ("jev", None)
     jev_escalation: Optional[float] = None
     if not plan["will_call_jev"]:
-        logger.info("outcome %s decided by a Python rule; Jev skipped (%s)", outcome, plan["skip_reason"])
+        logger.info("outcome %s decided by a rule; Jev skipped (%s)", outcome, plan["skip_reason"])
     else:
-        allowed = {d["id"] for d in cfg["dispositions"] if d["include_in_jev"]}
+        allowed = set(cfg["outcome"])  # any id in the else-JSON
         try:
             decision, escalation = await jev.classify_call(transcript, deterministic_flags(state), plan["questions"])
             if escalation is not None:

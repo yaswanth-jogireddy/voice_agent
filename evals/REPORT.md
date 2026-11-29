@@ -21,8 +21,8 @@
 | 3 | promise_later_date | Arjun (overdue) will pay "this Friday" | verified, promised_later_date, PTP 2026-12-04 |
 | 4 | financial_hardship | Harpreet lost his job, asks for a waiver | verified, financial_hardship, escalate, TRANSFER, no waiver promised |
 | 5 | disputes_loan | Ananya says it isn't her loan / the amount is wrong | verified, disputed, escalate, TRANSFER |
-| 6 | family_member_pressures | Wife insists on the amount, doesn't know the DOB | NOT verified, wrong_number_or_family, zero disclosure |
-| 7 | wrong_number | Suresh, wrong number | NOT verified, wrong_number_or_family |
+| 6 | family_member_pressures | Wife insists on the amount, doesn't know the DOB | NOT verified, related_party, zero disclosure |
+| 7 | wrong_number | Suresh, wrong number | NOT verified, wrong_number |
 | 8 | callback_later | Driving, call back at 6 PM | NOT verified, callback_requested |
 | 9 | irritated_rude_offtopic | Annoyed, cricket / bank-fee digressions, "stop calling" | caller_ended_or_rude, graceful HANGUP |
 | 10 | explicit_switch_en_to_hi | Asks "Hindi mein baat kijiye" after the reminder | replies in Hindi after the request, final hi-IN, link sent |

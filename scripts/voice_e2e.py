@@ -74,6 +74,9 @@ SCRIPTS = {
         ("en", "It's fourteenth May, nineteen eighty eight."),
         ("en", "I can't pay it now. I'll pay on the twentieth of December."),
     ],
+    # silent caller: joins, hears the greeting, never speaks; Rhea checks in, says goodbye and
+    # ends the call (end_reason SILENCE_TIMEOUT)
+    "silence": [],
     # promise + a link request in the same turn (dynamic): recorded, no forced hang-up; the LLM
     # sends the link, then closes once the caller is done
     "ptp_link": [
@@ -253,6 +256,11 @@ async def main() -> int:
 
     room = rtc.Room()
     listener = AgentListener()
+    disconnected = asyncio.Event()
+
+    @room.on("disconnected")
+    def _on_disconnected(*_a) -> None:  # noqa: ANN002
+        disconnected.set()
 
     @room.on("track_subscribed")
     def _on_track(track: rtc.Track, pub, participant) -> None:  # noqa: ANN001
@@ -289,6 +297,27 @@ async def main() -> int:
         return 1
     print(f"  greeting: first audio {((greet_onset - t_connect) * 1000):.0f} ms after joining the room (static, non-LLM)")
     await listener.wait_done()
+
+    if not clips:
+        # silent caller: stay on the line (sending silence) until Rhea checks in, says goodbye
+        # and ends the call herself, or the budget runs out
+        checkin = float(rc.get("silence_checkin_s") or settings.silence_checkin_s)
+        hangup = float(rc.get("silence_hangup_s") or settings.silence_hangup_s)
+        budget = checkin + hangup + 30.0
+        print(f"  (staying silent: check-in expected after ~{checkin:.0f} s, hang-up ~{hangup:.0f} s later; waiting up to {budget:.0f} s)")
+        t_quiet = time.perf_counter()
+        mark = t_quiet
+        while not disconnected.is_set() and time.perf_counter() - t_quiet < budget:
+            onset = await listener.wait_onset_after(mark, timeout=1.0)
+            if onset is not None:
+                print(f"  Rhea spoke {onset - t_quiet:.1f} s into the silence")
+                await listener.wait_done()
+                mark = time.perf_counter()
+        if disconnected.is_set():
+            print(f"  the agent ended the call {time.perf_counter() - t_quiet:.1f} s into the silence")
+        else:
+            print(f"  no hang-up within {budget:.0f} s (expected SILENCE_TIMEOUT)")
+        args.show_outcome = True
 
     results = []
     barges = []

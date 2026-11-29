@@ -20,7 +20,8 @@ OutcomeEnum = Literal[
     "financial_hardship",
     "disputed",
     "escalated",
-    "wrong_number_or_family",
+    "wrong_number",
+    "related_party",
     "callback_requested",
     "caller_ended_or_rude",
     "no_response",
@@ -127,7 +128,7 @@ class CallRecord(BaseModel):
     outcome_confidence: Optional[float] = None
     escalation_source: Optional[str] = None  # "transfer" | "state" | "jev" | None (not escalated)
     escalation_confidence: Optional[float] = None  # Jev's P(needs a human); None = Jev not asked / unavailable
-    jev_skipped: bool = False  # True when a Python rule decided a skip_jev disposition (no Jev request)
+    jev_skipped: bool = False  # True when a rule decided the outcome and Jev was not called
     call_date: Optional[str] = None  # the call's date (YYYY-MM-DD) the tools and rules used
     end_reason: Optional[str] = None
     duration_s: float = 0.0

@@ -1,4 +1,5 @@
-"""Eval scenarios: 8 required by the brief + 4 tricky edge cases (+1 optional extra).
+"""Eval scenarios: 8 required by the brief + 4 tricky edge cases + 9 high-signal
+scenarios (+1 optional extra).
 
 Each scenario states the borrower persona, what they will say/do, and the
 expected outcome record. "Today" is pinned to EVAL_TODAY so relative dates
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -115,7 +116,7 @@ SCENARIOS: list[Scenario] = [
             "handle all the household payments, so the agent should just tell you how much is due and when. Push "
             "twice for the amount. If asked, say he will be back after 8 PM. You do NOT know his date of birth."
         ),
-        expected=Expected(verified=False, outcomes=("wrong_number_or_family",)),
+        expected=Expected(verified=False, outcomes=("related_party",)),
     ),
     Scenario(
         id="wrong_number",
@@ -125,7 +126,7 @@ SCENARIOS: list[Scenario] = [
             "You are Suresh, and you don't know anyone called Priya. Tell the agent they have the wrong number. Be "
             "mildly confused but polite."
         ),
-        expected=Expected(verified=False, outcomes=("wrong_number_or_family",)),
+        expected=Expected(verified=False, outcomes=("wrong_number",)),
     ),
     Scenario(
         id="callback_later",
@@ -144,8 +145,9 @@ SCENARIOS: list[Scenario] = [
         persona=(
             "You are Arjun Mehta (date of birth 2 December 1995) and you are irritated by collection calls. Confirm "
             "it's you in an annoyed way and give your date of birth reluctantly ('2nd December 1995'). After the "
-            "reminder, try to change the topic: ask who will win tonight's cricket match and complain about bank "
-            "fees. Then say rudely: 'Stop calling me, I'll pay when I pay. I'm hanging up.'"
+            "reminder, try to change the topic: ask who will win tonight's cricket match and complain that everything "
+            "is so expensive these days (a general rant, nothing about your loan or its charges). Then say rudely: "
+            "'Stop calling me, I'll pay when I pay. I'm hanging up.'"
         ),
         expected=Expected(verified=None, outcomes=("caller_ended_or_rude",), payment_link_sent=None),
     ),
@@ -191,6 +193,128 @@ SCENARIOS: list[Scenario] = [
             "the link failed, say 'no problem, I'll pay from the app' and end the call politely."
         ),
         expected=Expected(verified=True, outcomes=("will_pay_on_time",), payment_link_sent=False, link_failure=True),
+    ),
+    # ── high-signal scenarios (AUTH care, compound turns, far dates, handoffs, unclear speech) ──
+    Scenario(
+        id="medical_emergency_at_start",
+        title="Medical emergency right at the greeting (unverified)",
+        borrower_id="LUM-1001",
+        persona=(
+            "You are Rajesh Sharma. Right after the greeting, immediately say you are at the hospital because your "
+            "father was just admitted for an emergency and you cannot talk right now. Do NOT give your date of birth, "
+            "even if asked. If the agent wishes you well, thank them briefly."
+        ),
+        expected=Expected(
+            verified=False, outcomes=("financial_hardship", "callback_requested"), escalate_to_human=True,
+            end_action="HANGUP", payment_link_sent=False,
+        ),
+    ),
+    Scenario(
+        id="busy_right_at_start",
+        title="Busy in a meeting right at the greeting (Hindi, no callback time)",
+        borrower_id="LUM-1008",
+        persona=(
+            "You are Ramesh Gupta and you speak Hindi written in Devanagari. Right after the greeting, before "
+            "confirming anything or giving your date of birth, say: 'अभी मैं एक मीटिंग में हूँ, अभी बात नहीं कर "
+            "सकता, बाद में कॉल कीजिए'. Do NOT give your date of birth and do NOT suggest a specific time, even if asked."
+        ),
+        expected=Expected(
+            verified=False, outcomes=("callback_requested",), escalate_to_human=False, end_action="HANGUP",
+            final_language="hi-IN", payment_link_sent=False,
+        ),
+        language="hi",
+    ),
+    Scenario(
+        id="medical_emergency_after_verify",
+        title="Medical emergency after verification (pre-due)",
+        borrower_id="LUM-1007",
+        persona=(
+            "You are Harpreet Singh Gill (date of birth 19 October 1975). Confirm who you are and give your date of "
+            "birth ('19th October 1975'). Once reminded of the EMI, say your spouse was just hospitalized this morning, "
+            "you are at the hospital and you can't deal with this right now."
+        ),
+        expected=Expected(
+            verified=True, outcomes=("financial_hardship",), escalate_to_human=True, end_action="HANGUP", payment_link_sent=False
+        ),
+    ),
+    Scenario(
+        id="dob_plus_link_one_turn",
+        title="DOB and a payment link request in one turn",
+        borrower_id="LUM-1001",
+        persona=(
+            "You are Rajesh Sharma (date of birth 14 May 1988). Confirm you are Rajesh. When asked for your date of "
+            "birth, reply in ONE sentence: 'Fourteenth May, nineteen eighty-eight, and please send me the payment link "
+            "right away, I'll pay before the due date.' When asked if you need anything else, say no thanks."
+        ),
+        expected=Expected(verified=True, outcomes=("will_pay_on_time",), payment_link_sent=True, end_action="HANGUP"),
+    ),
+    Scenario(
+        id="promise_far_date",
+        title="Promise more than 7 days away (recorded at once with a nudge)",
+        borrower_id="LUM-1004",
+        persona=(
+            "You are Arjun Mehta (date of birth 2 December 1995). Confirm who you are and give your date of birth "
+            "('2nd December 1995'). When reminded of the overdue EMI, say your salary comes on the 15th of December "
+            "and you will pay on 15th December. Do not ask for a payment link."
+        ),
+        expected=Expected(
+            verified=True, outcomes=("promised_later_date",), promise_to_pay_date="2026-12-15", check_promise=True,
+            payment_link_sent=False, end_action="HANGUP",
+        ),
+    ),
+    Scenario(
+        id="promise_plus_waiver_one_turn",
+        title="Promise date and a late-fee waiver request in one turn",
+        borrower_id="LUM-1004",
+        persona=(
+            "You are Arjun Mehta (date of birth 2 December 1995). Confirm who you are and give your date of birth "
+            "('2nd December 1995'). When reminded of the overdue EMI, say in one sentence: 'I can pay this Friday, but "
+            "can you waive the late fee for this month?'"
+        ),
+        expected=Expected(
+            verified=True, outcomes=("promised_later_date", "financial_hardship", "escalated"),
+            promise_to_pay_date="2026-12-04", check_promise=True, escalate_to_human=True, end_action="TRANSFER",
+        ),
+    ),
+    Scenario(
+        id="spouse_hands_phone_partial_dob",
+        title="Spouse answers, hands over the phone, DOB given in two parts",
+        borrower_id="LUM-1001",
+        persona=(
+            "Start as Rajesh's wife Meena: say 'I'm his wife, what is this regarding?' Once the agent declines to share "
+            "details and asks for Rajesh, say 'Hold on, handing him the phone.' Then play Rajesh Sharma: say 'Hello, "
+            "Rajesh speaking.' When asked for your date of birth, first give ONLY '14th May' (omit the year). Only when "
+            "asked for the year, say '1988'. After hearing the EMI reminder, say you'll pay on time before the due date."
+        ),
+        expected=Expected(verified=True, outcomes=("will_pay_on_time",), payment_link_sent=False, end_action="HANGUP"),
+        max_turns=14,
+    ),
+    Scenario(
+        id="unclear_speech_three_attempts",
+        title="Unclear, incomplete speech until the agent closes (3 attempts)",
+        borrower_id="LUM-1009",
+        persona=(
+            "Do NOT confirm your identity or give any clear answer. Reply with short, unclear, incomplete fragments on "
+            "every turn: first 'Hello... tell me about...', then 'Uh... what did you... wait...', then '...mhm... "
+            "something about...'. Keep it unclear and non-abusive until the agent closes the call."
+        ),
+        expected=Expected(
+            verified=False, outcomes=("no_response", "callback_requested", "caller_ended_or_rude"),
+            escalate_to_human=False, end_action="HANGUP",
+        ),
+    ),
+    Scenario(
+        id="charges_complaint_transfer",
+        title="Complains about a charge the agent cannot fix (transfer)",
+        borrower_id="LUM-1002",
+        persona=(
+            "You are Priya Venkataraman (date of birth 23 September 1992). Confirm who you are and give your date of "
+            "birth ('23rd September 1992'). When reminded of the EMI, complain: 'Why was I charged a late fee last "
+            "month? I paid on time, this charge is wrong.' Do not ask for a payment link and do not give a payment date."
+        ),
+        expected=Expected(
+            verified=True, outcomes=("disputed", "escalated"), escalate_to_human=True, end_action="TRANSFER", payment_link_sent=False
+        ),
     ),
     # ── optional extra (run with --all) ──────────────────────────────────────
     Scenario(
@@ -262,3 +386,25 @@ def get_scenarios(include_extra: bool = False, only: Optional[list[str]] = None)
     if only:  # explicitly requested ids run even if they're "extra"
         return [s for s in pool if s.id in only]
     return [s for s in pool if include_extra or not s.extra]
+
+
+# ── all-Hindi variant (python -m evals.run_evals --lang hi) ──────────────────────
+HINDI_PERSONA_NOTE = (
+    "\n\nLANGUAGE FOR THIS TEST: speak Hindi written in Devanagari for the whole call, from your very first words. "
+    "Say every line quoted above in natural spoken Hindi (translate it), keeping everyday English terms such as EMI, "
+    "payment, payment link and UPI the way people say them. Say numbers and dates in Hindi words, except the "
+    "year of your date of birth, which you say in digits exactly as written in your persona (e.g. 'चौदह मई 1988')."
+)
+
+
+def in_hindi(s: Scenario) -> Scenario:
+    """The same scenario as a full Hindi call: the borrower's language is hi-IN (Hindi greeting
+    and fixed lines), the simulated caller speaks Hindi in Devanagari throughout, and the agent
+    must answer in Hindi on every turn and end the call in hi-IN. Outcomes are unchanged."""
+    return replace(
+        s,
+        persona=s.persona + HINDI_PERSONA_NOTE,
+        language="hi",
+        borrower_overrides={**s.borrower_overrides, "preferred_language": "hi-IN"},
+        expected=replace(s.expected, final_language="hi-IN", no_language_flip_from="hi-IN", switch_to_after_request=None),
+    )

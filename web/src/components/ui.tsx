@@ -171,7 +171,9 @@ export const OUTCOME_TONE: Record<string, string> = {
   escalated: "amber",
   financial_hardship: "amber",
   disputed: "amber",
-  wrong_number_or_family: "violet",
+  wrong_number: "violet",
+  related_party: "violet",
+  wrong_number_or_family: "violet", // older stored calls
   callback_requested: "blue",
   caller_ended_or_rude: "red",
   no_response: "slate",

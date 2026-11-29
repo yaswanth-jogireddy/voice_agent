@@ -1,22 +1,19 @@
-"""Post-call outcome configuration (Dispositions tab). Everything that decides a call's
-disposition is visible and editable here:
+"""Post-call disposition config (Dispositions tab): a plain `if / elif` -> `else`.
 
-  1. Dispositions  core/prompts/outcome/config.json -> "dispositions": the catalog of
-     outcomes. Each has an id, a label, a description (the criteria Jev sees), and two
-     switches:
-       skip_jev        when a Python rule resolves to it, Jev is NOT called at all
-                       (neither the outcome nor the escalation question);
-       include_in_jev  offered as a choice when Jev does decide the outcome.
-     The 11 built-in ids (OUTCOME_VALUES) can be edited but not deleted (the state-only
-     fallback, the evals and the UI rely on them); custom ones (e.g. "ptp_1_7") can be
-     added and deleted.
-  2. Rules  core/prompts/outcome/rules.j2 (shipped: rules.default.j2). Jinja over the
-     call's FACTS (verified, promise_to_pay_date, ptp_days_away, end_reason, ...). If it
-     renders a disposition id, that IS the outcome. If it renders nothing, Jev decides.
-  3. Jev fallback  the outcome question, the needs-human-escalation question and its
-     threshold (same config.json), used only when the rules do not short-circuit.
+  if / elif  core/prompts/outcome/rules.j2 (shipped: rules.default.j2). Jinja over the
+             call's FACTS. If it renders a snake_case disposition id (e.g. `ptp_1_7`,
+             `verification_failed`), that IS the outcome and Jev is skipped completely.
+             The id does not have to be declared anywhere else. `<id> +jev` sets the
+             outcome but still runs Jev's escalation check.
+  else       core/prompts/outcome/config.json (shipped: DEFAULT_CONFIG). Flat JSON:
+               {"outcome_prompt": str,
+                "outcome": {"<id>": "<when to pick it>", ...},
+                "escalation_prompt": str | "" | null,   ("" / null = no escalation check)
+                "escalation_threshold": 0..1}
+             jev_questions() wraps it into Jev's wire format; the editor never sees it.
 
-TRANSFER always escalates; so does an in-call flag (an invalid registered number).
+In-call flags (end_reason TRANSFER, an in-call escalation such as an invalid registered
+number) always set escalate_to_human, whatever the rules or Jev say.
 """
 
 from __future__ import annotations
@@ -32,7 +29,7 @@ from typing import Any, Optional
 from jinja2 import TemplateError, meta
 
 from core.config import settings
-from core.models import OUTCOME_VALUES, CallState
+from core.models import CallState
 from core.prompt_engine import PROMPTS_DIR, make_env
 from core.storage import write_text_atomic
 
@@ -41,8 +38,8 @@ logger = logging.getLogger("lumen.outcome_config")
 DEFAULTS_DIR: Path = PROMPTS_DIR / "outcome"
 EDIT_DIR: Path = PROMPTS_DIR / "outcome"
 
-BUILTIN_IDS: tuple[str, ...] = OUTCOME_VALUES
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
+_RULE_RESULT = re.compile(r"^([a-z][a-z0-9_]{1,47})(\s+\+jev)?$")
 
 FACTS: dict[str, str] = {
     "verified": "true once the date of birth matched",
@@ -59,47 +56,23 @@ FACTS: dict[str, str] = {
     "today_iso": "the call's date, YYYY-MM-DD",
 }
 
-_BUILTIN: list[tuple[str, str, str, bool]] = [
-    # (id, label, description = Jev criteria, skip_jev when a rule decides it)
-    ("will_pay_on_time", "Will pay on time",
-     "Verified borrower committed to pay on or before the due date (or today, if overdue).", True),
-    ("already_paid", "Already paid", "Borrower says the EMI has already been paid.", False),
-    ("promised_later_date", "Promised a later date",
-     "Borrower committed to pay on a specific later date (later than today if overdue, or after the due date if upcoming).", True),
-    ("financial_hardship", "Financial hardship",
-     "Borrower cannot pay because of hardship (job loss, income cut, no money) or a medical emergency (borrower or family hospitalized).", False),
-    ("disputed", "Disputed", "Borrower disputes the amount, says the loan is not theirs or already closed.", False),
-    ("escalated", "Escalated",
-     "The caller asked to speak with a human and was transferred to a specialist, without giving a hardship or dispute reason.", False),
-    ("wrong_number_or_family", "Wrong number / family",
-     "A wrong person or a family member / someone other than the borrower answered; the borrower was not reached.", False),
-    ("callback_requested", "Callback requested",
-     "The borrower asked to be called back later (busy, driving, in a meeting) without settling the payment.", False),
-    ("caller_ended_or_rude", "Caller ended / refused",
-     "The caller refused, was rude, asked to stop calling or ended the call before any payment commitment.", False),
-    ("no_response", "No response", "Nobody responded meaningfully (silence, no answer).", True),
-    ("verification_failed", "Verification failed",
-     "The caller could not be verified: the date of birth did not match (twice, or once and then they stopped), or they did not know, could not, or would not give it.", True),
-]
-assert tuple(i for i, *_ in _BUILTIN) == BUILTIN_IDS
-
 DEFAULT_CONFIG: dict[str, Any] = {
-    "outcome_instructions": (
-        "This is a completed outbound EMI reminder call from Lumen Finance's agent to a borrower "
-        "(`call_transcript`), plus facts recorded by the system during the call (`system_flags`). "
-        "Which single outcome best describes how the call ended for the borrower's EMI?"
-    ),
-    "dispositions": [
-        {"id": i, "label": label, "description": desc, "skip_jev": skip, "include_in_jev": True}
-        for i, label, desc, skip in _BUILTIN
-    ],
-    "escalation_instructions": (
-        "In this completed EMI reminder call (`call_transcript`), did the BORROWER report financial "
-        "hardship (job loss, income cut, unable to pay), report a medical emergency (themselves or family "
-        "hospitalized / urgent medical crisis), dispute the loan or the amount (not theirs, already closed, "
-        "wrong amount), or explicitly ask to speak with a human? Answer yes if any of these happened, "
-        "even if the call then ended normally."
-    ),
+    "outcome_prompt": "Which single outcome best describes how the call ended?",
+    "outcome": {
+        "will_pay_on_time": "Verified caller committed to pay on or before the due date (or today, if overdue).",
+        "already_paid": "Caller says the EMI has already been paid.",
+        "promised_later_date": "Caller committed to pay on a specific later date.",
+        "financial_hardship": "Caller cannot pay due to hardship or medical emergency.",
+        "disputed": "Caller disputes the amount or says the loan is not theirs.",
+        "escalated": "Caller asked to speak with a human without a hardship or dispute reason.",
+        "wrong_number": "A wrong number: the person who answered does not know the borrower.",
+        "related_party": "Someone who knows the borrower answered (family member, relative, friend or colleague) and the borrower was not reached, so verification never happened.",
+        "callback_requested": "Caller asked to be called back later.",
+        "caller_ended_or_rude": "Caller refused, was rude, or ended the call early.",
+        "no_response": "Nobody responded meaningfully.",
+        "verification_failed": "The caller gave a date of birth that did not match, or would not or could not give it.",
+    },
+    "escalation_prompt": "Did the caller report hardship, medical emergency, dispute, or explicitly ask for a human?",
     "escalation_threshold": settings.jev_escalation_threshold,
 }
 
@@ -108,60 +81,6 @@ _env = make_env()
 
 class OutcomeConfigError(ValueError):
     pass
-
-
-# ── dispositions ─────────────────────────────────────────────────────────────
-def _default_disposition(did: str) -> dict[str, Any]:
-    return copy.deepcopy(next(d for d in DEFAULT_CONFIG["dispositions"] if d["id"] == did))
-
-
-def clean_dispositions(items: Any, *, strict: bool) -> list[dict[str, Any]]:
-    """Validate the catalog. strict (a save from the UI): a missing built-in is an error.
-    Not strict (reading a file): missing built-ins are restored at their defaults."""
-    if not isinstance(items, list) or not items:
-        raise OutcomeConfigError("dispositions must be a non-empty list")
-    out: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for n, item in enumerate(items, 1):
-        if not isinstance(item, dict):
-            raise OutcomeConfigError(f"disposition #{n} is not an object")
-        did = str(item.get("id") or "").strip()
-        if not ID_PATTERN.match(did):
-            raise OutcomeConfigError(
-                f"disposition #{n}: id '{did}' must be 2-48 characters: lowercase letters, digits and _, starting with a letter"
-            )
-        if did in seen:
-            raise OutcomeConfigError(f"disposition id '{did}' is used twice")
-        seen.add(did)
-        description = str(item.get("description") or "").strip()
-        include = bool(item.get("include_in_jev", True))
-        if include and not description:
-            raise OutcomeConfigError(f"'{did}' is offered to Jev, so it needs a description (Jev's criteria)")
-        out.append(
-            {
-                "id": did,
-                "label": str(item.get("label") or "").strip() or did.replace("_", " ").capitalize(),
-                "description": description,
-                "skip_jev": bool(item.get("skip_jev", False)),
-                "include_in_jev": include,
-            }
-        )
-    missing = [b for b in BUILTIN_IDS if b not in seen]
-    if missing:
-        if strict:
-            raise OutcomeConfigError(f"built-in dispositions cannot be deleted: {', '.join(missing)}")
-        out.extend(_default_disposition(b) for b in missing)
-    if not any(d["include_in_jev"] for d in out):
-        raise OutcomeConfigError("at least one disposition must be offered to Jev")
-    return out
-
-
-def disposition_ids(cfg: Optional[dict[str, Any]] = None) -> list[str]:
-    return [d["id"] for d in (cfg or load())["dispositions"]]
-
-
-def disposition(cfg: dict[str, Any], did: Optional[str]) -> Optional[dict[str, Any]]:
-    return next((d for d in cfg["dispositions"] if d["id"] == did), None) if did else None
 
 
 # ── files ────────────────────────────────────────────────────────────────────
@@ -174,35 +93,48 @@ def rules_source() -> str:
     return p.read_text(encoding="utf-8") if p.exists() else default_rules()
 
 
+def _from_legacy(saved: dict[str, Any]) -> dict[str, Any]:
+    """Map an older config.json (outcome_instructions / escalation_instructions / criteria /
+    dispositions) onto the flat schema. Unknown keys are dropped."""
+    out: dict[str, Any] = {}
+    out["outcome_prompt"] = saved.get("outcome_prompt", saved.get("outcome_instructions"))
+    out["escalation_prompt"] = saved.get("escalation_prompt", saved.get("escalation_instructions"))
+    if isinstance(saved.get("outcome"), dict):
+        out["outcome"] = saved["outcome"]
+    elif isinstance(saved.get("dispositions"), list):
+        out["outcome"] = {
+            str(d.get("id")): str(d.get("description") or "").strip()
+            for d in saved["dispositions"]
+            if isinstance(d, dict) and d.get("include_in_jev", True) and str(d.get("description") or "").strip()
+        }
+    elif isinstance(saved.get("criteria"), dict):
+        out["outcome"] = saved["criteria"]
+    if "escalation_threshold" in saved:
+        out["escalation_threshold"] = saved["escalation_threshold"]
+    return out
+
+
 def load() -> dict[str, Any]:
-    """Saved edits over the defaults. A broken saved catalog falls back to the defaults."""
-    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    """The saved config.json (older layouts mapped), else the shipped default. A file that
+    no longer validates falls back to the default, so a live call never breaks."""
     p = EDIT_DIR / "config.json"
     if not p.exists():
-        return cfg
+        return copy.deepcopy(DEFAULT_CONFIG)
     try:
         saved = json.loads(p.read_text(encoding="utf-8"))
-    except ValueError:
-        logger.exception("outcome/config.json is not valid JSON; using the defaults")
-        return cfg
-    if not isinstance(saved, dict):
-        return cfg
-    for k in ("outcome_instructions", "escalation_instructions"):
-        if isinstance(saved.get(k), str) and saved[k].strip():
-            cfg[k] = saved[k]
-    if isinstance(saved.get("dispositions"), list):
-        try:
-            cfg["dispositions"] = clean_dispositions(saved["dispositions"], strict=False)
-        except OutcomeConfigError:
-            logger.exception("outcome/config.json dispositions are invalid; using the defaults")
-    elif isinstance(saved.get("criteria"), dict):  # an older config.json: descriptions only
-        for d in cfg["dispositions"]:
-            v = saved["criteria"].get(d["id"])
-            if isinstance(v, str) and v.strip():
-                d["description"] = v
-    if isinstance(saved.get("escalation_threshold"), (int, float)) and not isinstance(saved.get("escalation_threshold"), bool):
-        cfg["escalation_threshold"] = min(1.0, max(0.0, float(saved["escalation_threshold"])))
-    return cfg
+        if not isinstance(saved, dict):
+            raise OutcomeConfigError("config.json is not an object")
+        merged = copy.deepcopy(DEFAULT_CONFIG)
+        for k, v in _from_legacy(saved).items():
+            if k == "escalation_prompt":
+                if "escalation_prompt" in saved or "escalation_instructions" in saved:
+                    merged[k] = v  # an explicit "" / null switches the escalation check off
+            elif v is not None:
+                merged[k] = v
+        return validate(merged)
+    except (ValueError, OutcomeConfigError):
+        logger.exception("outcome/config.json is invalid; using the shipped default")
+        return copy.deepcopy(DEFAULT_CONFIG)
 
 
 def doc() -> dict[str, Any]:
@@ -212,8 +144,7 @@ def doc() -> dict[str, Any]:
         "rules": {"content": src, "modified": src != default_rules()},
         "config": cfg,
         "config_modified": cfg != DEFAULT_CONFIG,
-        "outcomes": disposition_ids(cfg),
-        "builtin_ids": list(BUILTIN_IDS),
+        "outcomes": list(cfg["outcome"]),
         "facts": [{"name": k, "description": v} for k, v in FACTS.items()],
     }
 
@@ -241,36 +172,41 @@ def reset_rules() -> dict[str, Any]:
     return doc()
 
 
-def validate(cfg: dict[str, Any]) -> dict[str, Any]:
-    out = copy.deepcopy(DEFAULT_CONFIG)
-    for k in ("outcome_instructions", "escalation_instructions"):
-        v = cfg.get(k)
+def validate(cfg: Any) -> dict[str, Any]:
+    """The flat schema. Raises OutcomeConfigError with a message for the editor."""
+    if not isinstance(cfg, dict):
+        raise OutcomeConfigError("the config must be a JSON object")
+    unknown = sorted(set(cfg) - set(DEFAULT_CONFIG))
+    if unknown:
+        raise OutcomeConfigError(f"unknown key(s): {', '.join(unknown)} (allowed: {', '.join(DEFAULT_CONFIG)})")
+    prompt = cfg.get("outcome_prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise OutcomeConfigError('"outcome_prompt" must be a non-empty string')
+    outcome = cfg.get("outcome")
+    if not isinstance(outcome, dict) or not outcome:
+        raise OutcomeConfigError('"outcome" must be a non-empty object of id -> description')
+    clean: dict[str, str] = {}
+    for k, v in outcome.items():
+        if not isinstance(k, str) or not ID_PATTERN.match(k):
+            raise OutcomeConfigError(f'outcome id "{k}" must be snake_case: lowercase letters, digits and _, starting with a letter (2-48 chars)')
         if not isinstance(v, str) or not v.strip():
-            raise OutcomeConfigError(f"{k} cannot be empty")
-        out[k] = v.strip()
-    if "dispositions" in cfg:
-        out["dispositions"] = clean_dispositions(cfg["dispositions"], strict=True)
-    elif isinstance(cfg.get("criteria"), dict):  # older clients: descriptions only
-        crit = cfg["criteria"]
-        bad = sorted(set(crit) - set(BUILTIN_IDS))
-        if bad:
-            raise OutcomeConfigError(f"unknown outcome(s): {', '.join(bad)}")
-        for d in out["dispositions"]:
-            v = crit.get(d["id"])
-            if not isinstance(v, str) or not v.strip():
-                raise OutcomeConfigError(f"the description of '{d['id']}' cannot be empty")
-            d["description"] = v.strip()
-    try:
-        thr = cfg.get("escalation_threshold", DEFAULT_CONFIG["escalation_threshold"])
-        if isinstance(thr, bool):
-            raise TypeError
-        out["escalation_threshold"] = min(1.0, max(0.0, float(thr)))
-    except (TypeError, ValueError) as e:
-        raise OutcomeConfigError("escalation_threshold must be a number between 0 and 1") from e
-    return out
+            raise OutcomeConfigError(f'the description of "{k}" must be a non-empty string')
+        clean[k] = v.strip()
+    esc = cfg.get("escalation_prompt", DEFAULT_CONFIG["escalation_prompt"])
+    if esc is not None and not isinstance(esc, str):
+        raise OutcomeConfigError('"escalation_prompt" must be a string ("" or null = no escalation check)')
+    thr = cfg.get("escalation_threshold", DEFAULT_CONFIG["escalation_threshold"])
+    if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0.0 <= float(thr) <= 1.0:
+        raise OutcomeConfigError('"escalation_threshold" must be a number between 0 and 1')
+    return {
+        "outcome_prompt": prompt.strip(),
+        "outcome": clean,
+        "escalation_prompt": (esc or "").strip(),
+        "escalation_threshold": float(thr),
+    }
 
 
-def save_config(cfg: dict[str, Any]) -> dict[str, Any]:
+def save_config(cfg: Any) -> dict[str, Any]:
     clean = validate(cfg)
     EDIT_DIR.mkdir(parents=True, exist_ok=True)
     write_text_atomic(EDIT_DIR / "config.json", json.dumps(clean, ensure_ascii=False, indent=2))
@@ -324,7 +260,7 @@ def _record_call_date(rec: dict[str, Any]) -> dt.date:
 
 
 def facts_from_record(rec: dict[str, Any]) -> dict[str, Any]:
-    """The same facts rebuilt from a stored call (for previews in the Dispositions tab)."""
+    """The same facts rebuilt from a stored call (for the Test panel)."""
     from core.storage import get_borrower
 
     o = rec.get("outcome_record") or {}
@@ -353,44 +289,42 @@ def facts_from_record(rec: dict[str, Any]) -> dict[str, Any]:
 
 
 # ── evaluation ───────────────────────────────────────────────────────────────
-def apply_rules(facts: dict[str, Any], src: Optional[str] = None, ids: Optional[list[str]] = None) -> dict[str, Any]:
-    """-> {"outcome": id | None, "raw": rendered text, "error": str | None}. Never raises:
-    a broken rules file means Jev decides (and the error is shown in the Dispositions tab).
-    Any disposition id in the configured catalog is accepted."""
+def apply_rules(facts: dict[str, Any], src: Optional[str] = None) -> dict[str, Any]:
+    """-> {"outcome": id | None, "jev_escalation": bool, "raw": rendered text, "error": str | None}.
+    Never raises: a broken rules file means Jev decides (the error shows in the editor).
+    Any snake_case id counts; `<id> +jev` also asks Jev's escalation question."""
     text = rules_source() if src is None else src
-    valid = ids if ids is not None else disposition_ids()
     try:
         raw = " ".join(_env.from_string(text).render(**facts).split())
     except Exception as e:
         logger.warning("outcome rules failed: %s", e)
-        return {"outcome": None, "raw": "", "error": f"{type(e).__name__}: {e}"}
+        return {"outcome": None, "jev_escalation": False, "raw": "", "error": f"{type(e).__name__}: {e}"}
     if not raw:
-        return {"outcome": None, "raw": "", "error": None}
-    if raw in valid:
-        return {"outcome": raw, "raw": raw, "error": None}
-    return {"outcome": None, "raw": raw, "error": f"'{raw}' is not a disposition id, so Jev decides"}
+        return {"outcome": None, "jev_escalation": False, "raw": "", "error": None}
+    m = _RULE_RESULT.match(raw)
+    if m:
+        return {"outcome": m.group(1), "jev_escalation": bool(m.group(2)), "raw": raw, "error": None}
+    return {"outcome": None, "jev_escalation": False, "raw": raw, "error": f"'{raw}' is not a snake_case id (optionally followed by +jev), so Jev decides"}
 
 
 def jev_questions(cfg: dict[str, Any], *, ask_outcome: bool) -> dict[str, Any]:
+    """The flat config wrapped into Jev's wire format."""
     questions: dict[str, Any] = {}
-    criteria = {d["id"]: d["description"] for d in cfg["dispositions"] if d["include_in_jev"] and d["description"]}
-    if ask_outcome and criteria:
-        questions["outcome"] = {"type": "choice", "instructions": cfg["outcome_instructions"], "criteria": criteria}
-    questions["needs_human_escalation"] = {"type": "noul", "instructions": cfg["escalation_instructions"]}
+    if ask_outcome and cfg["outcome"]:
+        questions["outcome"] = {"type": "choice", "instructions": cfg["outcome_prompt"], "criteria": dict(cfg["outcome"])}
+    if cfg.get("escalation_prompt"):
+        questions["needs_human_escalation"] = {"type": "noul", "instructions": cfg["escalation_prompt"]}
     return questions
 
 
 def plan(facts: dict[str, Any], cfg: Optional[dict[str, Any]] = None, src: Optional[str] = None) -> dict[str, Any]:
-    """What the post-call step will do for these facts: the rule's verdict, whether Jev is
-    called at all, and the exact questions it would be asked."""
+    """What the post-call step will do: the rule's verdict, whether Jev is called at all,
+    and the exact questions it would get."""
     cfg = cfg or load()
-    rule = apply_rules(facts, src, disposition_ids(cfg))
-    d = disposition(cfg, rule["outcome"])
-    if d is not None and d["skip_jev"]:
-        return {
-            "rule": rule,
-            "will_call_jev": False,
-            "skip_reason": f"Python rule matched '{d['id']}' and Skip Jev is on",
-            "questions": {},
-        }
-    return {"rule": rule, "will_call_jev": True, "skip_reason": None, "questions": jev_questions(cfg, ask_outcome=rule["outcome"] is None)}
+    rule = apply_rules(facts, src)
+    if rule["outcome"]:
+        questions = jev_questions(cfg, ask_outcome=False) if rule["jev_escalation"] else {}
+        if not questions:
+            return {"rule": rule, "will_call_jev": False, "skip_reason": f"rule matched '{rule['outcome']}'", "questions": {}}
+        return {"rule": rule, "will_call_jev": True, "skip_reason": None, "questions": questions}
+    return {"rule": rule, "will_call_jev": True, "skip_reason": None, "questions": jev_questions(cfg, ask_outcome=True)}

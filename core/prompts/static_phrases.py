@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from core.formatters import (
     format_date,
-    loan_type_label,
     normalize_language,
     overdue_phrase,
     spell_digits,
@@ -34,7 +33,7 @@ def verified_intro(borrower: Borrower, language: str) -> str:
     lang = normalize_language(language)
     amount = spell_number(borrower.emi_amount, lang)
     due = format_date(borrower.due_date, lang)
-    loan = loan_type_label(borrower.loan_type, lang)
+    loan = borrower.loan_type  # English in both languages; the line itself says "EMI"
     name = borrower.first_name(lang)
     days = borrower.days_overdue
     if lang == "hi-IN":

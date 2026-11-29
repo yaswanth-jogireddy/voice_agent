@@ -1,4 +1,4 @@
-"""Prompt tab → Outcome: editable rules (Jinja over call facts) + the Jev questions."""
+"""Dispositions tab: `if / elif` rules (Jinja over call facts) -> `else` flat JSON for Jev."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,7 +36,11 @@ def test_rules_are_editable_and_safe():
     oc.save_rules("{% if promise_to_pay_date %}callback_requested{% endif %}")
     assert oc.doc()["rules"]["modified"]
     assert oc.apply_rules({**FACTS, "promise_to_pay_date": "2026-12-04"})["outcome"] == "callback_requested"
-    assert oc.apply_rules(FACTS, "nonsense")["error"].startswith("'nonsense' is not a disposition id")
+    # ANY snake_case id is an outcome: it does not have to be declared in config.json
+    assert oc.apply_rules(FACTS, "ptp_1_7") == {"outcome": "ptp_1_7", "jev_escalation": False, "raw": "ptp_1_7", "error": None}
+    plus = oc.apply_rules(FACTS, "  ptp_1_7 \n +jev ")
+    assert plus["outcome"] == "ptp_1_7" and plus["jev_escalation"] is True
+    assert oc.apply_rules(FACTS, "Not An Id")["error"].startswith("'Not An Id' is not a snake_case id")
     assert oc.apply_rules(FACTS, "{{ 1 / 0 }}")["error"].startswith("ZeroDivisionError")
     with pytest.raises(oc.OutcomeConfigError):
         oc.save_rules("{% if %}")
@@ -44,40 +48,60 @@ def test_rules_are_editable_and_safe():
     assert oc.reset_rules()["rules"]["modified"] is False
 
 
-def _disp(cfg, did):
-    return next(d for d in cfg["dispositions"] if d["id"] == did)
-
-
-def test_config_validation_and_reset():
+def test_flat_config_validation_custom_ids_and_reset():
     cfg = oc.load()
-    assert [d["id"] for d in cfg["dispositions"]] == list(oc.BUILTIN_IDS)  # the 11 built-ins, in order
-    _disp(cfg, "already_paid")["description"] = "Says it is paid."
-    cfg["escalation_threshold"] = 0.9
-    saved = oc.save_config(cfg)["config"]
-    assert _disp(saved, "already_paid")["description"] == "Says it is paid."
-    assert oc.load()["escalation_threshold"] == 0.9
-    # a custom Python-only disposition: no description needed when it is not offered to Jev
-    custom = {"id": "ptp_1_7", "label": "PTP 1-7 days", "description": "", "skip_jev": True, "include_in_jev": False}
-    doc = oc.save_config({**cfg, "dispositions": [*cfg["dispositions"], custom]})
-    assert "ptp_1_7" in doc["outcomes"] and "ptp_1_7" not in oc.jev_questions(oc.load(), ask_outcome=True)["outcome"]["criteria"]
+    assert set(cfg) == {"outcome_prompt", "outcome", "escalation_prompt", "escalation_threshold"}
+    assert "verification_failed" in cfg["outcome"] and cfg["outcome_prompt"].startswith("Which single outcome")
+    # any use case: replace the whole outcome set with arbitrary ids (no built-in lock)
+    custom = {
+        "outcome_prompt": "How did the appointment call end?",
+        "outcome": {"booked": "The caller booked a slot.", "rescheduled": "The caller moved the appointment.", "not_interested": "The caller declined."},
+        "escalation_prompt": "",  # no escalation check for this use case
+        "escalation_threshold": 0.9,
+    }
+    d = oc.save_config(custom)
+    assert d["config"] == custom and d["outcomes"] == ["booked", "rescheduled", "not_interested"] and d["config_modified"]
+    q = oc.jev_questions(oc.load(), ask_outcome=True)
+    assert q == {"outcome": {"type": "choice", "instructions": "How did the appointment call end?", "criteria": custom["outcome"]}}
+    assert oc.save_config({**custom, "escalation_prompt": None})["config"]["escalation_prompt"] == ""
     bad = [
-        {**cfg, "dispositions": [d for d in cfg["dispositions"] if d["id"] != "disputed"]},  # built-ins can't be deleted
-        {**cfg, "dispositions": [*cfg["dispositions"], {**custom, "id": "Bad Id"}]},
-        {**cfg, "dispositions": [*cfg["dispositions"], custom, custom]},  # duplicate id
-        {**cfg, "dispositions": [*cfg["dispositions"], {**custom, "include_in_jev": True}]},  # Jev needs a description
-        {**cfg, "dispositions": [{**d, "include_in_jev": False} for d in cfg["dispositions"]]},  # Jev needs >= 1 choice
-        {**cfg, "outcome_instructions": " "},
-        {**cfg, "escalation_threshold": "high"},
+        {**custom, "outcome": {}},
+        {**custom, "outcome": {"Bad Id": "x"}},
+        {**custom, "outcome": {"booked": " "}},
+        {**custom, "outcome": ["booked"]},
+        {**custom, "outcome_prompt": " "},
+        {**custom, "escalation_prompt": 3},
+        {**custom, "escalation_threshold": 1.5},
+        {**custom, "escalation_threshold": True},
+        {**custom, "questions": {}},  # Jev's wire format is never part of the editable JSON
+        ["not", "an", "object"],
     ]
     for body in bad:
         with pytest.raises(oc.OutcomeConfigError):
             oc.save_config(body)
-    # an older client that only sends criteria still works
-    legacy = {k: v for k, v in oc.DEFAULT_CONFIG.items() if k != "dispositions"}
-    legacy["criteria"] = {d["id"]: d["description"] for d in oc.DEFAULT_CONFIG["dispositions"]}
-    legacy["criteria"]["disputed"] = "Disputes it."
-    assert _disp(oc.save_config(legacy)["config"], "disputed")["description"] == "Disputes it."
-    assert oc.reset_config()["config_modified"] is False
+    # Reset restores the shipped rules.j2 and flat JSON
+    oc.save_rules("{{ verified }}")
+    assert oc.reset_config()["config"] == oc.DEFAULT_CONFIG
+    assert oc.reset_rules()["rules"]["content"] == oc.default_rules()
+
+
+@pytest.mark.parametrize(
+    "legacy",
+    [
+        {"outcome_instructions": "Old question?", "criteria": {"paid": "Paid already."}, "escalation_instructions": "Human?", "escalation_threshold": 0.6},
+        {"outcome_instructions": "Old question?", "escalation_instructions": "Human?", "escalation_threshold": 0.6,
+         "dispositions": [{"id": "paid", "label": "Paid", "description": "Paid already.", "skip_jev": True, "include_in_jev": True},
+                          {"id": "python_only", "label": "x", "description": "", "skip_jev": True, "include_in_jev": False}]},
+    ],
+)
+def test_older_config_files_are_read_into_the_flat_schema(legacy):
+    import json
+
+    oc.EDIT_DIR.mkdir(parents=True, exist_ok=True)
+    (oc.EDIT_DIR / "config.json").write_text(json.dumps(legacy), encoding="utf-8")
+    assert oc.load() == {"outcome_prompt": "Old question?", "outcome": {"paid": "Paid already."}, "escalation_prompt": "Human?", "escalation_threshold": 0.6}
+    (oc.EDIT_DIR / "config.json").write_text("{broken", encoding="utf-8")
+    assert oc.load() == oc.DEFAULT_CONFIG  # an unreadable file never breaks a call
 
 
 class FakeJev:
@@ -100,16 +124,18 @@ async def test_a_promise_date_decides_the_outcome_without_asking_jev():
     jev = FakeJev()
     rec = await build_outcome(_state(promise_to_pay_date="2026-12-09", end_reason="HANGUP"), jev, use_llm_notes=False)
     assert rec.outcome_record.outcome == "promised_later_date" and rec.outcome_source == "rule"
-    assert jev.asked == [] and rec.jev_skipped  # Skip Jev is on for promised_later_date: no request at all
+    assert jev.asked == [] and rec.jev_skipped  # a rule match stops before Jev
     assert rec.escalation_confidence is None and rec.outcome_record.escalate_to_human is False
-    # with Skip Jev off, the rule still decides the outcome and Jev is asked only about escalation
-    cfg = oc.load()
-    _disp(cfg, "promised_later_date")["skip_jev"] = False
-    oc.save_config(cfg)
-    jev2 = FakeJev()
+    # "<id> +jev": the rule still sets the outcome, and Jev is asked ONLY the escalation question
+    oc.save_rules("{% if promise_to_pay_date %}promised_later_date +jev{% endif %}")
+    jev2 = FakeJev(p=0.9)
     rec2 = await build_outcome(_state(promise_to_pay_date="2026-12-09", end_reason="HANGUP"), jev2, use_llm_notes=False)
-    assert rec2.outcome_record.outcome == "promised_later_date" and not rec2.jev_skipped
-    assert jev2.asked == [{"needs_human_escalation"}]
+    assert rec2.outcome_record.outcome == "promised_later_date" and rec2.outcome_source == "rule" and not rec2.jev_skipped
+    assert jev2.asked == [{"needs_human_escalation"}] and rec2.outcome_record.escalate_to_human and rec2.escalation_source == "jev"
+    # in-call flags always escalate, even when the rule skipped Jev
+    oc.reset_rules()
+    rec3 = await build_outcome(_state(promise_to_pay_date="2026-12-09", end_reason="TRANSFER"), FakeJev(), use_llm_notes=False)
+    assert rec3.jev_skipped and rec3.outcome_record.escalate_to_human and rec3.escalation_source == "transfer"
 
 
 async def test_no_rule_match_jev_decides_and_threshold_comes_from_config():
@@ -148,6 +174,12 @@ def test_outcome_api(monkeypatch):
     assert set(pv2["jev_request"]["questions"]) == {"outcome", "needs_human_escalation"}
     assert c.post("/api/outcome/preview", json={"call_id": "call-x", "rules": "{% if %}"}).json()["rule"]["error"].startswith("syntax error")
     assert c.put("/api/outcome/rules", json={"content": "{% if %}"}).status_code == 422
+    flat = {"outcome_prompt": "Q?", "outcome": {"booked": "Booked a slot."}, "escalation_prompt": "", "escalation_threshold": 0.5}
+    assert c.put("/api/outcome/config", json=flat).json()["config"] == flat
+    assert c.put("/api/outcome/config", json={**flat, "outcome": {}}).status_code == 422
+    pv3 = c.post("/api/outcome/preview", json={"call_id": "call-x", "rules": "{{ mystery }}"}).json()
+    assert pv3["rules_warnings"] == ["'mystery' is not a call fact (renders empty)"]
+    assert c.post("/api/outcome/config/reset").json()["config"] == oc.DEFAULT_CONFIG
     assert c.post("/api/outcome/preview", json={"call_id": "nope"}).status_code == 404
     object.__setattr__(settings, "app_mode", "demo")
     try:

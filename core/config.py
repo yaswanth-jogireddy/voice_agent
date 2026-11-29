@@ -70,7 +70,9 @@ class Settings:
     llm_temperature: float = field(default_factory=lambda: _float("LLM_TEMPERATURE", 1.0))
     llm_thinking_level: str = field(default_factory=lambda: _env("LLM_THINKING_LEVEL", "minimal"))
     notes_llm_model: str = field(default_factory=lambda: _env("NOTES_LLM_MODEL", "gemini-3.5-flash-lite"))
-    sim_llm_model: str = field(default_factory=lambda: _env("SIM_LLM_MODEL", "gemini-3.5-flash"))
+    sim_llm_model: str = field(default_factory=lambda: _env("SIM_LLM_MODEL", "gemini-3.5-flash"))  # the Gemini backup
+    # eval borrower simulator: "deepseek" (same Nebius model as the agent; Gemini as backup) | "gemini"
+    sim_llm_provider: str = field(default_factory=lambda: _env("SIM_LLM_PROVIDER", "deepseek"))
     # Jev
     jev_api_url: str = field(default_factory=lambda: _env("JEV_API_URL", "https://api.typesafe.ai/v1/systemone"))
     jev_api_key: str = field(default_factory=lambda: _env("JEV_API_KEY"))

@@ -188,23 +188,14 @@ export interface ToolPreview {
   input: { description: string; params: Record<string, string> } | null;
 }
 
-// ── dispositions / outcome config (Dispositions tab) ─────────────────────────
-export interface Disposition {
-  /** slug: lowercase letters, digits and _ (built-in ids cannot be deleted) */
-  id: string;
-  label: string;
-  /** the criteria Jev sees when it decides the outcome */
-  description: string;
-  /** a Python rule that resolves to this disposition skips the Jev request entirely */
-  skip_jev: boolean;
-  /** offered as one of Jev's choices when Jev decides the outcome */
-  include_in_jev: boolean;
-}
-
+// ── dispositions (Dispositions tab): rules.j2 `if / elif` -> config.json `else` ─
+/** the flat `else` JSON: Python wraps it into Jev's wire format */
 export interface OutcomeConfig {
-  outcome_instructions: string;
-  dispositions: Disposition[];
-  escalation_instructions: string;
+  outcome_prompt: string;
+  /** snake_case id -> when Jev should pick it */
+  outcome: Record<string, string>;
+  /** "" = no escalation check */
+  escalation_prompt: string;
   escalation_threshold: number;
 }
 
@@ -212,9 +203,8 @@ export interface OutcomeDoc {
   rules: { content: string; modified: boolean };
   config: OutcomeConfig;
   config_modified: boolean;
-  /** every disposition id in the catalog */
+  /** the ids in the else-JSON */
   outcomes: string[];
-  builtin_ids: string[];
   facts: { name: string; description: string }[];
   calls?: { call_id: string; borrower_name: string | null; timestamp: number | null; outcome: string | null }[];
   warnings?: string[];
@@ -222,8 +212,10 @@ export interface OutcomeDoc {
 
 export interface OutcomePreview {
   facts: Record<string, unknown>;
-  rule: { outcome: string | null; raw: string; error: string | null };
-  /** false when a Python rule matched a disposition with skip_jev on */
+  /** jev_escalation: the rule rendered `<id> +jev` */
+  rule: { outcome: string | null; jev_escalation: boolean; raw: string; error: string | null };
+  rules_warnings?: string[];
+  /** false when a rule matched (Jev skipped) */
   will_call_jev: boolean;
   skip_reason: string | null;
   config_error: string | null;

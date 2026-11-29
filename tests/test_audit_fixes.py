@@ -18,7 +18,7 @@ from core.jev_client import JevClient, JevUnavailable, NoulDecision
 from core.models import CallState
 from core.outcome_builder import build_outcome, fallback_outcome
 from core.storage import load_borrowers
-from core.tools import _timed, continue_in_new_phase, run_record_promise_to_pay, run_verify_dob
+from core.tools import _timed, continue_in_new_phase, run_record_promise_to_pay, run_send_payment_link, run_verify_dob
 from tests.test_tools import FakeJev, make_borrower, make_ctl, verified_ctl
 
 TODAY = dt.date(2026, 11, 28)
@@ -391,9 +391,7 @@ PTP_1_7_RULE = (
 
 
 async def test_custom_ptp_1_7_disposition_resolves_in_python_with_zero_jev_requests():
-    cfg = oc.load()
-    cfg["dispositions"].append({"id": "ptp_1_7", "label": "PTP 1-7 days", "description": "", "skip_jev": True, "include_in_jev": False})
-    oc.save_config(cfg)
+    # the rule alone defines ptp_1_7: it does not have to be declared in config.json
     oc.save_rules(PTP_1_7_RULE)
     requests: list = []
 
@@ -405,17 +403,45 @@ async def test_custom_ptp_1_7_disposition_resolves_in_python_with_zero_jev_reque
     rec = await build_outcome(_loan_state(promise_to_pay_date="2026-12-01"), jev, use_llm_notes=False, today=TODAY)
     assert rec.outcome_record.outcome == "ptp_1_7" and rec.outcome_source == "rule" and rec.jev_skipped
     assert requests == [] and rec.escalation_confidence is None
-    # a promise 12 days out matches the next rule (Skip Jev on by default): still no request
+    # a promise 12 days out matches the next rule: still no request
     rec2 = await build_outcome(_loan_state(promise_to_pay_date="2026-12-10"), jev, use_llm_notes=False, today=TODAY)
     assert rec2.outcome_record.outcome == "promised_later_date" and requests == []
-    # no rule match: Jev decides, and the Python-only bucket is NOT one of its choices
+    # no rule match: the else-JSON runs in Jev, with exactly its outcome ids as the choices
     rec3 = await build_outcome(_loan_state(), jev, use_llm_notes=False, today=TODAY)
     assert len(requests) == 1 and rec3.outcome_source == "jev" and not rec3.jev_skipped
     import json
 
     asked = json.loads(requests[0].content)["questions"]
-    assert "ptp_1_7" not in asked["outcome"]["criteria"] and "already_paid" in asked["outcome"]["criteria"]
+    assert asked["outcome"]["criteria"] == oc.DEFAULT_CONFIG["outcome"] and "ptp_1_7" not in asked["outcome"]["criteria"]
+    assert asked["outcome"]["instructions"] == oc.DEFAULT_CONFIG["outcome_prompt"]
+    assert asked["needs_human_escalation"]["instructions"] == oc.DEFAULT_CONFIG["escalation_prompt"]
     await jev.aclose()
     # the preview says the same thing before anything runs
     plan = oc.plan(oc.facts_from_state(_loan_state(promise_to_pay_date="2026-12-01"), today=TODAY))
     assert plan["will_call_jev"] is False and "ptp_1_7" in plan["skip_reason"] and plan["questions"] == {}
+
+
+# ── a spoken fixed line IS the reply: no LLM line on top of it ─────────────────
+async def test_a_fixed_line_is_never_followed_by_an_llm_reply():
+    ctl = make_ctl()
+    retry = await run_verify_dob(ctl, "01-01-1990", needs_dynamic_reply=True, next_focus="caller is in a hurry")
+    assert retry.output["status"] == "not_verified" and retry.reply_required is False and len(ctl.spoken_log) == 1
+    close = await run_verify_dob(ctl, "02-02-1991", needs_dynamic_reply=True, next_focus="caller asked why we called")
+    assert close.output["status"] == "verification_failed" and close.reply_required is False
+    assert len(ctl.spoken_log) == 2 and ctl.spoken_log[-1]["action"] == "HANGUP"
+    failed = make_ctl(simulate_link_error="SMS_GATEWAY_TIMEOUT")
+    await run_verify_dob(failed, "14-05-1988")
+    out = await run_send_payment_link(failed, needs_dynamic_reply=True, next_focus="caller wants to pay today")
+    assert out.output["status"] == "failed" and out.reply_required is False
+    # where the template is silent for a dynamic reply, the LLM still writes it
+    ok = make_ctl()
+    v = await run_verify_dob(ok, "14-05-1988", needs_dynamic_reply=True, next_focus="caller also asked for the link")
+    assert v.output["status"] == "verified" and v.reply_required is True and ok.spoken_log == []
+
+
+def test_related_party_and_wrong_number_are_separate_outcomes():
+    out = oc.DEFAULT_CONFIG["outcome"]
+    assert "wrong_number_or_family" not in out
+    assert "does not know the borrower" in out["wrong_number"]
+    assert "knows the borrower" in out["related_party"] and "verification never happened" in out["related_party"]
+    assert "date of birth that did not match" in out["verification_failed"]
