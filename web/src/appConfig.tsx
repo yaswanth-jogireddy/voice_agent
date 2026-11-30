@@ -12,7 +12,7 @@ export function normalizePipeline(p: Partial<PipelineConfig> | null | undefined,
   return {
     stt_provider: src.stt_provider ?? "sarvam",
     stt_model: src.stt_model ?? "",
-    stt_min_endpointing_ms: num(src.stt_min_endpointing_ms, 70),
+    stt_min_endpointing_ms: num(src.stt_min_endpointing_ms, 230),
     interruption_min_words: num(src.interruption_min_words, 2),
     tts_provider: src.tts_provider ?? "smallest",
     tts_model: src.tts_model ?? "",

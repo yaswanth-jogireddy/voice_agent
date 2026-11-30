@@ -1,6 +1,415 @@
 [
   {
-    "label": "01_happy_payment_link_en",
+    "label": "01_family_handover_hardship_transfer_en",
+    "call_id": "call-27b41983a1",
+    "timestamp": 1796035107.3980067,
+    "borrower_id": "LUM-1004",
+    "borrower_name": "Arjun Mehta",
+    "outcome_record": {
+      "borrower_id": "LUM-1004",
+      "verified": true,
+      "outcome": "financial_hardship",
+      "promise_to_pay_date": null,
+      "payment_link_sent": false,
+      "escalate_to_human": true,
+      "notes": "Borrower stated financial struggle and requested an EMI waiver. Call was transferred to a specialist."
+    },
+    "outcome_source": "jev",
+    "outcome_confidence": 0.78,
+    "escalation_source": "transfer",
+    "escalation_confidence": 0.97,
+    "jev_skipped": false,
+    "call_date": "2026-11-30",
+    "end_reason": "TRANSFER",
+    "duration_s": 137.8,
+    "final_language": "en-IN",
+    "latency_summary": {
+      "turns": 9,
+      "median_ms": 2799.9,
+      "p90_ms": 4324.8,
+      "llm_ttft_median_ms": 2197.5,
+      "tts_ttfb_median_ms": 187.4,
+      "eou_median_ms": 238.4
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 237.3,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 3792.8,
+        "tts_ttfb_ms": 162.0,
+        "total_perceived_ms": 4234.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796034986.4414434
+      },
+      {
+        "turn_index": 2,
+        "eou_delay_ms": 235.6,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 2315.7,
+        "tts_ttfb_ms": 196.8,
+        "total_perceived_ms": 2798.9,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796034996.0785823
+      },
+      {
+        "turn_index": 3,
+        "eou_delay_ms": 244.4,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 1579.7,
+        "tts_ttfb_ms": 286.0,
+        "total_perceived_ms": 2123.9,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035010.3258998
+      },
+      {
+        "turn_index": 4,
+        "eou_delay_ms": 235.9,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 3870.4,
+        "tts_ttfb_ms": 177.9,
+        "total_perceived_ms": 4323.7,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035023.875008
+      },
+      {
+        "turn_index": 5,
+        "eou_delay_ms": 246.5,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 713.1,
+        "tts_ttfb_ms": 173.2,
+        "total_perceived_ms": 1177.9,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035059.289547
+      },
+      {
+        "turn_index": 6,
+        "eou_delay_ms": 240.7,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 936.4,
+        "tts_ttfb_ms": 211.2,
+        "total_perceived_ms": 1460.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035071.8869574
+      },
+      {
+        "turn_index": 7,
+        "eou_delay_ms": 239.5,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 3996.9,
+        "tts_ttfb_ms": 168.1,
+        "total_perceived_ms": 4469.4,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035084.4704225
+      },
+      {
+        "turn_index": 8,
+        "eou_delay_ms": 237.2,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 2079.3,
+        "tts_ttfb_ms": 306.8,
+        "total_perceived_ms": 2676.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796035107.3900912
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Arjun Mehta?",
+        "raw_text": "<LANG:en-IN>Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Arjun Mehta?",
+        "ts": 1796034976.1526964,
+        "id": "item_e4194c09b354",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 1.09
+      },
+      {
+        "role": "user",
+        "text": "No.",
+        "ts": 1796034978.136817,
+        "id": "item_707bf12f3347",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 7.53
+      },
+      {
+        "role": "assistant",
+        "text": "Okay. Do you know Arjun?",
+        "raw_text": "<LANG:en-IN>Okay. Do you know Arjun?",
+        "ts": 1796034986.4414434,
+        "id": "item_ae7768623781",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 7.53
+      },
+      {
+        "role": "user",
+        "text": "Yeah, I am his son.",
+        "ts": 1796034988.9885454,
+        "id": "item_b9e13f5cce04",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 17.13
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you. Is Arjun nearby, could you pass the phone to him?",
+        "raw_text": "<LANG:en-IN>Thank you. Is Arjun nearby, could you pass the phone to him?",
+        "ts": 1796034996.0785823,
+        "id": "item_518dfd5ab411",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 2,
+        "turn_start_sec": 17.13
+      },
+      {
+        "role": "user",
+        "text": "Yeah, Arjun here.",
+        "ts": 1796035002.6909995,
+        "id": "item_1f3fc56c5af7",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 3,
+        "turn_start_sec": 31.34
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Arjun. For a quick security check, could you please tell me your date of birth, day, month and year?",
+        "raw_text": "<LANG:en-IN>Thank you, Arjun. For a quick security check, could you please tell me your date of birth, day, month and year?",
+        "ts": 1796035010.3258998,
+        "id": "item_e482c28e2423",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 3,
+        "turn_start_sec": 31.34
+      },
+      {
+        "role": "user",
+        "text": "Hello.",
+        "ts": 1796035013.4455192,
+        "id": "item_5e7844a4458a",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 4,
+        "turn_start_sec": 42.58
+      },
+      {
+        "role": "assistant",
+        "text": "Hi Arjun, I'm just asking for your date of birth, day, month and year, so we can complete a quick security check.",
+        "raw_text": "<LANG:en-IN>Hi Arjun, I'm just asking for your date of birth, day, month and year, so we can complete a quick security check.",
+        "ts": 1796035023.875008,
+        "id": "item_c0aa73d0a3e2",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 4,
+        "turn_start_sec": 42.58
+      },
+      {
+        "role": "user",
+        "text": "It's 2nd December 1995.",
+        "ts": 1796035029.576193,
+        "id": "item_344ee74c3f25",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 5,
+        "turn_start_sec": 56.33
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796035033.3285022,
+        "mode": "static",
+        "result": {
+          "status": "verified",
+          "captured_dob": "02-12-1995",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "turn_idx": 5,
+        "turn_start_sec": 56.33
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you Arjun. Your Consumer Durable Loan EMI of four thousand one hundred ninety-nine rupees was due on the thirteenth of November, and it's now fifteen days overdue. Would you be able to clear it today?",
+        "raw_text": "<LANG:en-IN>Thank you Arjun. Your Consumer Durable Loan EMI of four thousand one hundred ninety-nine rupees was due on the thirteenth of November, and it's now fifteen days overdue. Would you be able to clear it today?",
+        "ts": 1796035043.9504244,
+        "id": "item_e00f9c54fa69",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "verified_intro",
+        "interrupted": false,
+        "turn_idx": 5,
+        "turn_start_sec": 56.33
+      },
+      {
+        "role": "user",
+        "text": "Which loan are you speaking about? Gold loan.",
+        "ts": 1796035049.4758773,
+        "id": "item_9f5b55758e07",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 6,
+        "turn_start_sec": 76.28
+      },
+      {
+        "role": "assistant",
+        "text": "This is regarding your Consumer Durable Loan, with the account ending in zero, six, four, eight. Would you like me to send a payment link to your registered mobile number?",
+        "raw_text": "<LANG:en-IN>This is regarding your Consumer Durable Loan, with the account ending in zero, six, four, eight. Would you like me to send a payment link to your registered mobile number?",
+        "ts": 1796035059.289547,
+        "id": "item_d9804519a6de",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 6,
+        "turn_start_sec": 76.28
+      },
+      {
+        "role": "user",
+        "text": "No, like I am thinking.",
+        "ts": 1796035064.9923112,
+        "id": "item_6c3adac8eff5",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 7,
+        "turn_start_sec": 92.63
+      },
+      {
+        "role": "assistant",
+        "text": "Sure, take your time. Would you be able to make the payment today, or would you prefer to pay a little later?",
+        "raw_text": "<LANG:en-IN>Sure, take your time. Would you be able to make the payment today, or would you prefer to pay a little later?",
+        "ts": 1796035071.8869574,
+        "id": "item_d20394e7cd1d",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 7,
+        "turn_start_sec": 92.63
+      },
+      {
+        "role": "user",
+        "text": "Hello",
+        "ts": 1796035074.302182,
+        "id": "item_42dc664c7964",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 8,
+        "turn_start_sec": 103.48
+      },
+      {
+        "role": "assistant",
+        "text": "Hi Arjun, I am here. Let me know what date you have in mind to clear your EMI, and I can note it down for you.",
+        "raw_text": "<LANG:en-IN>Hi Arjun, I am here. Let me know what date you have in mind to clear your EMI, and I can note it down for you.",
+        "ts": 1796035084.4704225,
+        "id": "item_aaf2875e976c",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 8,
+        "turn_start_sec": 103.48
+      },
+      {
+        "role": "user",
+        "text": "I won't be able to make the payment today. uh, like I need some waiver in the EMI. I am right now facing some struggle.",
+        "ts": 1796035096.394357,
+        "id": "item_f44cba5e728b",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 9,
+        "turn_start_sec": 118.42
+      },
+      {
+        "role": "assistant",
+        "text": "I'm sorry to hear you're going through a tough time, Arjun. I'm not able to approve a waiver myself, so I'm connecting you with a specialist, please stay on the line.",
+        "raw_text": "<LANG:en-IN>I'm sorry to hear you're going through a tough time, Arjun. I'm not able to approve a waiver myself, so I'm connecting you with a specialist, please stay on the line. <TRANSFER>",
+        "ts": 1796035107.3900912,
+        "id": "item_92725a5634c1",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 9,
+        "turn_start_sec": 118.42
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "02-12-1995",
+          "language_code": null,
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "02-12-1995",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "mode": "static",
+        "latency_ms": 4.6,
+        "ts": 1796035033.3285022,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-27b41983a1/audio",
+    "turn_e2e_ms": [
+      4236.3,
+      2799.9,
+      2124.7,
+      4324.8,
+      4206.3,
+      1179.0,
+      1462.1,
+      4470.5,
+      2678.2
+    ],
+    "recording_duration_s": 140.54
+  },
+  {
+    "label": "02_happy_payment_link_en",
     "call_id": "call-cb431d5b33",
     "timestamp": 1796027498.5660248,
     "borrower_id": "LUM-1001",
@@ -298,7 +707,7 @@
     "recording_duration_s": 73.26
   },
   {
-    "label": "02_compound_dob_already_paid_en",
+    "label": "03_compound_dob_already_paid_en",
     "call_id": "call-04d1d53454",
     "timestamp": 1796031028.5262673,
     "borrower_id": "LUM-1002",
@@ -468,7 +877,7 @@
     "recording_duration_s": 37.65
   },
   {
-    "label": "03_en_to_hi_switch_and_okay_trap",
+    "label": "04_en_to_hi_switch_and_okay_trap",
     "call_id": "call-dd30d0a6b6",
     "timestamp": 1796031097.3287857,
     "borrower_id": "LUM-1001",
@@ -661,7 +1070,7 @@
     "recording_duration_s": 48.55
   },
   {
-    "label": "04_hardship_waiver_transfer_en",
+    "label": "05_hardship_waiver_transfer_en",
     "call_id": "call-d22fba46ad",
     "timestamp": 1796031337.8012772,
     "borrower_id": "LUM-1009",
@@ -854,7 +1263,7 @@
     "recording_duration_s": 54.02
   },
   {
-    "label": "05_hindi_overdue_ptp_python_rule",
+    "label": "06_hindi_overdue_ptp_python_rule",
     "call_id": "call-90029c3711",
     "timestamp": 1796032187.055687,
     "borrower_id": "LUM-1008",

@@ -140,7 +140,7 @@ The record is persisted to `data/call_outcomes.json` and pushed to the UI.
 They're logged per turn, streamed to the UI's latency waterfall, summarised per call, and aggregated in *Call Outcomes* and the eval report.
 
 **Reductions:**
-- **No local VAD.** `vad=None` with Sarvam's server-side end-of-speech (`turn_detection="stt"`, endpointing `min_delay=0.07 s`) avoids a Silero/Sarvam double-endpoint.
+- **No local VAD.** `vad=None` with Sarvam's server-side end-of-speech (`turn_detection="stt"`) avoids a Silero/Sarvam double-endpoint. Endpointing `min_delay` is **230 ms**: at 70 ms a short pause mid-sentence ended the caller's turn, so we trade ~160 ms per turn for not cutting people off. Live calls on 30 Nov at 230–240 ms: median 1.27 s from end of speech to Rhea's first audio over 48 turns (p90 3.2 s, inflated by an afternoon of Nebius overload).
 - **Preemptive generation.** The LLM starts on the final transcript before the turn is committed.
 - **DeepSeek V4.1 Flash-fast on Nebius** (600–650 ms TTFT in calls), with Gemini 3.5 Flash-Lite (`thinking_level=minimal`) as the fallback on an error, rate limit or a stall over 3 s. Thoughts are never streamed or spoken.
 - **Smallest `lightning_v3.1_pro` over a pre-warmed WebSocket.** Tokens are streamed as they arrive and each reply is synthesized in one pass when the LLM's final flush arrives (`use_continuations=False`, `max_buffer_flush_ms=0`).
@@ -205,15 +205,16 @@ See **[evals/REPORT.md](evals/REPORT.md)** for results, real failures found, fix
 
 ## Golden calls (recorded live calls)
 
-[`golden_calls/`](golden_calls/) holds five real browser calls with the shipped pipeline: the recording (`recordings/*.wav`, stereo 16 kHz, caller on the left channel, Rhea on the right), the full trace (`traces/*.json`: prompts, raw LLM output, tool calls, latency spans) and the outcome records (`golden_outcomes.json`).
+[`golden_calls/`](golden_calls/) holds six real browser calls with the shipped pipeline: the recording (`recordings/*.wav`, stereo 16 kHz, caller on the left channel, Rhea on the right), the full trace (`traces/*.json`: prompts, raw LLM output, tool calls, latency spans) and the outcome records (`golden_outcomes.json`).
 
 | # | Call | Length | Outcome record |
 |---|---|---|---|
-| 01 | Happy path, asks for the payment link (EN) | 73 s | verified, will_pay_on_time, link sent, HANGUP |
-| 02 | DOB and "already paid" in one turn (EN) | 38 s | verified, already_paid, HANGUP |
-| 03 | Switches English → Hindi, then says "okay" (must stay in Hindi) | 49 s | verified, will_pay_on_time, HANGUP |
-| 04 | Financial hardship + waiver request (EN) | 54 s | verified, financial_hardship, escalate, TRANSFER |
-| 05 | Hindi, overdue, promises a later date | 53 s | verified, promised_later_date 2026-12-05, HANGUP |
+| 01 | Difficult caller (EN): the son answers and hands the phone over, Arjun asks which loan, says he's "thinking", then asks for a waiver. Several turns waited ~4 s while the primary LLM (Nebius) was overloaded and the Gemini fallback answered | 141 s | verified, financial_hardship, escalate, TRANSFER |
+| 02 | Happy path, asks for the payment link (EN) | 73 s | verified, will_pay_on_time, link sent, HANGUP |
+| 03 | DOB and "already paid" in one turn (EN) | 38 s | verified, already_paid, HANGUP |
+| 04 | Switches English → Hindi, then says "okay" (must stay in Hindi) | 49 s | verified, will_pay_on_time, HANGUP |
+| 05 | Financial hardship + waiver request (EN) | 54 s | verified, financial_hardship, escalate, TRANSFER |
+| 06 | Hindi, overdue, promises a later date | 53 s | verified, promised_later_date 2026-12-05, HANGUP |
 
 ## Stack choices and trade-offs
 
@@ -232,7 +233,7 @@ voice/     LiveKit worker, silence watchdog, DataChannel telemetry
 server/    FastAPI control API
 web/       React + Vite + Tailwind + @livekit/components-react studio UI
 evals/     scenarios, borrower simulator, metrics, runner, REPORT.md, results/ (per-run summaries)
-golden_calls/  five recorded live calls: recordings, traces, outcome records
+golden_calls/  six recorded live calls: recordings, traces, outcome records
 scripts/   smoke_test.py, dev.py
 tests/     unit tests + offline LiveKit integration test (scripted LLM)
 data/      borrowers.json, call_outcomes.json, eval_results/

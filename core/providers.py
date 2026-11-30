@@ -42,7 +42,7 @@ class RuntimeConfig(BaseModel):
 
     stt_provider: str = "sarvam"
     stt_model: str = ""
-    stt_min_endpointing_ms: int = 70  # wait after the STT's end-of-speech before committing the turn
+    stt_min_endpointing_ms: int = 230  # wait after the STT's end-of-speech before committing the turn (70 cut callers off mid-sentence)
     interruption_min_words: int = 2  # 1-word backchannels ("hmm", "haan") never cut Rhea off
     tts_provider: str = "smallest"
     tts_model: str = ""

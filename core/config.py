@@ -57,7 +57,7 @@ class Settings:
     sarvam_api_key: str = field(default_factory=lambda: _env("SARVAM_API_KEY"))
     stt_model: str = field(default_factory=lambda: _env("STT_MODEL", "saaras:v4"))
     stt_language: str = field(default_factory=lambda: _env("STT_LANGUAGE", "unknown"))
-    stt_min_endpointing_delay: float = field(default_factory=lambda: _float("STT_MIN_ENDPOINTING_DELAY", 0.07))
+    stt_min_endpointing_delay: float = field(default_factory=lambda: _float("STT_MIN_ENDPOINTING_DELAY", 0.23))
     # TTS
     smallest_api_key: str = field(default_factory=lambda: _env("SMALLEST_API_KEY"))
     tts_model: str = field(default_factory=lambda: _env("TTS_MODEL", "lightning_v3.1_pro"))

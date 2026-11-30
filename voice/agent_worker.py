@@ -5,8 +5,8 @@
 
 Latency-critical choices (see README "Latency"):
   * vad=None + Sarvam saaras:v4 server-side end-of-speech, turn_detection="stt",
-    endpointing min_delay=0.07 s  -> no local Silero VAD fighting the server VAD
-  * preemptive generation: Gemini starts on the final transcript before the turn
+    endpointing min_delay=0.23 s  -> no local Silero VAD fighting the server VAD
+  * preemptive generation: the LLM starts on the final transcript before the turn
     is committed
   * Gemini thinking_level=minimal, thoughts never streamed
   * Smallest lightning_v3.1_pro over a pre-warmed WebSocket, tokens streamed in
