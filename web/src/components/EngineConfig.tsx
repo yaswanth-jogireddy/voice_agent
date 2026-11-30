@@ -1,5 +1,5 @@
 import { AudioLines, Brain, Check, ChevronDown, Hourglass, Loader2, Mic, TriangleAlert } from "lucide-react";
-import { useId } from "react";
+import { useState } from "react";
 import { findProvider, shortModel, useAppConfig, voicesFor } from "../appConfig";
 import type { PipelineConfig, ProviderInfo } from "../types";
 import { Field, SlideOver, Tip, cx, inputCls } from "./ui";
@@ -60,6 +60,43 @@ function ModelSelect({ provider, value, onChange }: { provider?: ProviderInfo; v
   );
 }
 
+const CUSTOM_VOICE = "__custom__";
+
+/** Catalog voices as a real dropdown (all of them, whatever is selected). "Other voice ID…"
+ *  switches to a text box for any voice the provider has that the catalog doesn't list. */
+function VoiceSelect({ voices, value, onChange }: { voices: { id: string; label: string }[]; value: string; onChange: (v: string) => void }) {
+  const known = voices.some((v) => v.id === value);
+  const [typing, setTyping] = useState(false);
+  if (typing || voices.length === 0) {
+    return (
+      <div className="flex gap-1.5">
+        <input autoFocus value={value} placeholder="voice id" onChange={(e) => onChange(e.target.value.trim())} className={cx(inputCls, "min-w-0 flex-1 font-mono")} />
+        {voices.length > 0 && (
+          <button type="button" onClick={() => setTyping(false)} title="Back to the voice list" className="shrink-0 rounded-md px-2 text-[11.5px] text-slate-400 ring-1 ring-ink-700 hover:bg-ink-800 hover:text-slate-200">
+            List
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <select
+      value={value}
+      onChange={(e) => (e.target.value === CUSTOM_VOICE ? setTyping(true) : onChange(e.target.value))}
+      title={voices.find((v) => v.id === value)?.label}
+      className={cx(inputCls, "font-mono")}
+    >
+      {voices.map((v) => (
+        <option key={v.id} value={v.id}>
+          {v.label && v.label !== v.id ? `${v.id} — ${v.label}` : v.id}
+        </option>
+      ))}
+      {!known && <option value={value}>{value ? `${value} (custom)` : "—"}</option>}
+      <option value={CUSTOM_VOICE}>Other voice ID…</option>
+    </select>
+  );
+}
+
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3 border-b border-ink-800 pb-4 last:border-0">
@@ -93,7 +130,6 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
 
 export function EngineDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { config, pipeline: p, updatePipeline, pipelineStatus, pipelineError, loaded } = useAppConfig();
-  const voiceList = useId();
   const cat = config.catalog;
   const stt = findProvider(cat.stt, p?.stt_provider);
   const tts = findProvider(cat.tts, p?.tts_provider);
@@ -151,7 +187,7 @@ export function EngineDrawer({ open, onClose }: { open: boolean; onClose: () => 
             <Field label="Provider" span>
               <ProviderSelect list={cat.tts} value={p.tts_provider} onChange={(id) => pick("tts", id)} />
             </Field>
-            <Field label="Model">
+            <Field label="Model" span>
               <ModelSelect
                 provider={tts}
                 value={p.tts_model}
@@ -161,15 +197,8 @@ export function EngineDrawer({ open, onClose }: { open: boolean; onClose: () => 
                 }}
               />
             </Field>
-            <Field label="Voice">
-              <input list={voiceList} value={p.tts_voice} onChange={(e) => updatePipeline({ tts_voice: e.target.value.trim() })} className={cx(inputCls, "font-mono")} />
-              <datalist id={voiceList}>
-                {voices.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-              </datalist>
+            <Field label="Voice" span>
+              <VoiceSelect voices={voices} value={p.tts_voice} onChange={(v) => updatePipeline({ tts_voice: v })} />
             </Field>
             <Field label="Language mode" hint="Follow <LANG> tag switches the TTS language with each reply; the others pin it." span>
               <select value={p.tts_language_mode} onChange={(e) => updatePipeline({ tts_language_mode: e.target.value as PipelineConfig["tts_language_mode"] })} className={inputCls}>
@@ -183,6 +212,12 @@ export function EngineDrawer({ open, onClose }: { open: boolean; onClose: () => 
             <Field label="Speed" span>
               <Slider value={p.tts_speed} min={0.6} max={1.3} step={0.05} onChange={(v) => updatePipeline({ tts_speed: v })} fmt={(v) => `${v.toFixed(2)}×`} />
             </Field>
+            {p.tts_provider === "smallest" && (
+              <div className="col-span-2 space-y-1">
+                <Toggle checked={p.tts_use_continuations} onChange={(v) => updatePipeline({ tts_use_continuations: v })} label="TTS Continuations" />
+                <p className="pl-[22px] text-[11px] leading-snug text-slate-500">Off (default): even pacing and warm socket reuse. On: streams mid-sentence chunks earlier, but first clause can rush.</p>
+              </div>
+            )}
           </Section>
 
           <Section icon={<Brain size={12} />} title="LLM">

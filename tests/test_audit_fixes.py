@@ -257,6 +257,21 @@ async def test_close_arms_the_hard_deadline_before_any_speech():
     assert ctl2.ended.is_set()
 
 
+async def test_silence_watchdog_stops_when_the_session_closes():
+    from voice.silence_manager import SilenceManager
+
+    ctl = make_ctl()
+    s = FakeSession()
+    ctl.session = s
+    sm = SilenceManager(s, ctl, checkin_s=0.05, hangup_s=5, max_duration_s=300, tick_s=0.01)
+    sm.start()
+    task = sm._task
+    s.handlers["close"](None)  # the caller hung up: LiveKit closes the session
+    await asyncio.sleep(0.15)  # well past checkin_s
+    assert sm._task is None and task.done()
+    assert s.replies == [] and sm.stage == 0  # no check-in into the closed session
+
+
 async def test_silence_watchdog_starts_from_the_live_session_state_and_checkin_falls_back():
     from voice.silence_manager import SilenceManager
 

@@ -49,6 +49,10 @@ class RuntimeConfig(BaseModel):
     tts_voice: str = ""
     tts_speed: float = 0.9  # 1.0 sounded rushed on a live call; Smallest `speed` / Sarvam `pace`
     tts_language_mode: str = "tag"  # tag | auto | en | hi
+    # Smallest only. On, the server released the unprimed first clause rushed (~7.0 syl/s vs
+    # ~5.4 after), cut streamed replies mid-phrase and reconnected the socket every turn.
+    # Off: one clean pass per reply on a pooled socket (call-82f0a0e772 + live A/B).
+    tts_use_continuations: bool = False
     llm_provider: str = ""
     llm_model: str = ""
     llm_temperature: float = 1.0
@@ -77,7 +81,19 @@ SARVAM_V4_FLASH_SPEAKERS = [
     "ishita_en_customer", "neha_en_customer", "shalini_en_customer", "simran_en_customer", "simran_en_conversation",
     "sanchita_en_insurance", "ishita_en_numbers", "shubh_en_numbers",
 ]
-SMALLEST_VOICES = ["rhea", "meher", "sophia", "devansh", "aarav", "diya", "ananya", "arjun", "emily", "jasmine"]
+# Checked against GET /waves/v1/lightning-v3.1-pro/get_voices and a real hi + en synthesis
+# (2026-11-30). aarav, diya, ananya, emily and jasmine are not pro voices (HTTP 400), so they
+# are not offered. arjun synthesizes but its English pace was erratic (10-24 s for a ~7 s line).
+SMALLEST_VOICES = [
+    ("rhea", "female · Indian"),
+    ("meher", "female · Indian"),
+    ("mishka", "female · Indian"),
+    ("sophia", "female · American, no Hindi"),
+    ("devansh", "male · Indian, young"),
+    ("samarth", "male · Indian, middle-aged (collections)"),
+    ("sudarshan", "male · Indian, middle-aged (collections)"),
+    ("arjun", "male · Indian, young (pace unstable)"),
+]
 
 
 def _m(model_id: str, label: Optional[str] = None, note: Optional[str] = None) -> dict[str, Any]:
@@ -143,7 +159,7 @@ def _catalog() -> dict[str, list[dict[str, Any]]]:
                 "default_model": settings.tts_model,
                 "default_voice": settings.tts_voice_id,
                 "models": [_m("lightning_v3.1_pro")],
-                "voices": {"lightning_v3.1_pro": _v(SMALLEST_VOICES)},
+                "voices": {"lightning_v3.1_pro": [{"id": i, "label": label} for i, label in SMALLEST_VOICES]},
             },
             {
                 "id": "sarvam",
@@ -203,6 +219,7 @@ def default_config() -> RuntimeConfig:
         tts_voice=settings.tts_voice_id,
         tts_speed=settings.tts_speed,
         tts_language_mode="auto" if settings.tts_language_mode == "auto" else "tag",
+        tts_use_continuations=settings.tts_use_continuations,
         llm_provider=llm_provider,
         llm_model=settings.deepseek_model if llm_provider == "deepseek" else settings.llm_model,
         llm_temperature=settings.llm_temperature,
@@ -246,7 +263,7 @@ def resolve(raw: Optional[dict[str, Any]], base: Optional[RuntimeConfig] = None)
         data[f"{kind}_model"] = raw.get(f"{kind}_model") or (prov["default_model"] if changed else data[f"{kind}_model"]) or prov["default_model"]
         if kind == "tts":
             data["tts_voice"] = raw.get("tts_voice") or (prov.get("default_voice") if changed else data["tts_voice"]) or prov.get("default_voice") or ""
-    for flag in ("noise_cancellation",):
+    for flag in ("noise_cancellation", "tts_use_continuations"):
         if flag in raw:
             data[flag] = bool(raw[flag])
     numeric = {
@@ -397,7 +414,9 @@ def build_tts_for(cfg: RuntimeConfig, language: str) -> Any:
         language=smallest_language_for(language, cfg.tts_language_mode),
         sample_rate=settings.tts_sample_rate,
         speed=cfg.tts_speed,
-        max_buffer_delay_ms=settings.tts_max_buffer_delay_ms,
+        use_continuations=cfg.tts_use_continuations,
+        max_buffer_delay_ms=settings.tts_max_buffer_delay_ms,  # continuations only
+        max_buffer_flush_ms=0,  # legacy protocol: synthesize on the reply's final flush, no timed cut
     )
 
 

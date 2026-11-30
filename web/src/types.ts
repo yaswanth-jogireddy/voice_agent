@@ -47,6 +47,8 @@ export interface PipelineConfig {
   tts_voice: string;
   tts_speed: number;
   tts_language_mode: TtsLanguageMode;
+  /** Smallest continuations protocol (off by default: even pacing, warm socket reuse) */
+  tts_use_continuations: boolean;
   llm_provider: string;
   llm_model: string;
   llm_temperature: number;
@@ -652,6 +654,25 @@ export interface EvalResultsRow {
   trial_ids: string[];
   /** client-side: pass flag per trial id (for colouring links) */
   trial_pass?: boolean[];
+  /** overview only: the run this row's latest result comes from (null = never run) */
+  run_id?: string | null;
+  run_label?: string | null;
+  run_created_at?: number | null;
+}
+
+export interface EvalOverviewGroup {
+  rows: EvalResultsRow[];
+  scenarios_run: number;
+  scenarios_passing: number;
+  trials_pass: number;
+  trials_total: number;
+}
+
+/** Latest result per scenario across every saved run: as written, and all-Hindi (--lang hi). */
+export interface EvalOverview {
+  run_count: number;
+  as_written: EvalOverviewGroup;
+  hi: EvalOverviewGroup;
 }
 
 export interface EvalResult {

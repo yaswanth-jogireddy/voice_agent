@@ -4,7 +4,7 @@
     {% if input.needs_dynamic_reply %}
       The payment link was sent by SMS to the number ending in {{ response.phone_last4_spoken }}. Confirm that in a few words, then address next_focus in one short sentence. If the caller already said they're done, close with "Thank you for your time. Have a nice day." and end with <HANGUP>. otherwise ask if there's anything else.
     {% else %}
-      Confirmation already spoken. Wait for the caller's reply.
+      The link was sent and the caller has already been told. If they ask for the link again, say in a few words that it's already in their SMS; do not call send_payment_link again. Otherwise wait for their reply.
     {% endif %}
 
   {% elif response.status == "failed" %}

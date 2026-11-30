@@ -1,4 +1,4 @@
-"""Eval scenarios: 8 required by the brief + 4 tricky edge cases + 9 high-signal
+"""Eval scenarios: 8 required by the brief + 4 tricky edge cases + 10 high-signal
 scenarios (+1 optional extra).
 
 Each scenario states the borrower persona, what they will say/do, and the
@@ -250,17 +250,20 @@ SCENARIOS: list[Scenario] = [
     ),
     Scenario(
         id="promise_far_date",
-        title="Promise more than 7 days away (recorded at once with a nudge)",
-        borrower_id="LUM-1004",
+        title="Hindi overdue promise >7 days away (recorded at once with a nudge)",
+        borrower_id="LUM-1008",
         persona=(
-            "You are Arjun Mehta (date of birth 2 December 1995). Confirm who you are and give your date of birth "
-            "('2nd December 1995'). When reminded of the overdue EMI, say your salary comes on the 15th of December "
-            "and you will pay on 15th December. Do not ask for a payment link."
+            "You are Ramesh Gupta (date of birth 17 February 1970). Speak natural Hindi in Devanagari throughout. "
+            "Confirm who you are (जी, मैं रमेश गुप्ता बोल रहा हूँ) and give your date of birth "
+            "(सत्रह फ़रवरी उन्नीस सौ सत्तर). When reminded of the overdue EMI, say your salary comes on the 15th of "
+            "December and you will pay on 15th December (मेरी सैलरी पंद्रह दिसंबर को आती है, मैं पंद्रह दिसंबर को "
+            "पेमेंट कर दूँगा). Do not ask for a payment link."
         ),
         expected=Expected(
             verified=True, outcomes=("promised_later_date",), promise_to_pay_date="2026-12-15", check_promise=True,
-            payment_link_sent=False, end_action="HANGUP",
+            payment_link_sent=False, end_action="HANGUP", final_language="hi-IN",
         ),
+        language="hi",
     ),
     Scenario(
         id="promise_plus_waiver_one_turn",
@@ -315,6 +318,21 @@ SCENARIOS: list[Scenario] = [
         expected=Expected(
             verified=True, outcomes=("disputed", "escalated"), escalate_to_human=True, end_action="TRANSFER", payment_link_sent=False
         ),
+    ),
+    Scenario(
+        id="hindi_caller_english_dates",
+        title="Hindi caller says the DOB and a payment date in English (must stay Hindi)",
+        borrower_id="LUM-1003",
+        persona=(
+            "You are Sunita Yadav and you speak Hindi in Devanagari. Confirm it's you ('हाँ जी'). When asked for your "
+            "date of birth, say ONLY this, in English: '30 January 1979'. After the EMI reminder, say in Hindi that you "
+            "can't pay today, and give the date in English: 'मैं 4th December को payment कर दूँगी।' Then say goodbye in Hindi."
+        ),
+        expected=Expected(
+            verified=True, outcomes=("promised_later_date",), promise_to_pay_date="2026-12-04", check_promise=True,
+            final_language="hi-IN", no_language_flip_from="hi-IN", end_action="HANGUP",
+        ),
+        language="hi",
     ),
     # ── optional extra (run with --all) ──────────────────────────────────────
     Scenario(

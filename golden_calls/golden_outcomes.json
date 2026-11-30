@@ -1,0 +1,1086 @@
+[
+  {
+    "label": "01_happy_payment_link_en",
+    "call_id": "call-cb431d5b33",
+    "timestamp": 1796027498.5660248,
+    "borrower_id": "LUM-1001",
+    "borrower_name": "Rajesh Sharma",
+    "outcome_record": {
+      "borrower_id": "LUM-1001",
+      "verified": true,
+      "outcome": "will_pay_on_time",
+      "promise_to_pay_date": null,
+      "payment_link_sent": true,
+      "escalate_to_human": false,
+      "notes": "Borrower confirmed payment will be made on time and requested a payment link. Payment link sent via SMS."
+    },
+    "outcome_source": "jev",
+    "outcome_confidence": 0.99,
+    "escalation_source": null,
+    "escalation_confidence": 0.03,
+    "jev_skipped": false,
+    "call_date": "2026-11-30",
+    "end_reason": "HANGUP",
+    "duration_s": 68.8,
+    "final_language": "en-IN",
+    "latency_summary": {
+      "turns": 5,
+      "median_ms": 1335.5,
+      "p90_ms": 1720.9,
+      "llm_ttft_median_ms": 591.8,
+      "tts_ttfb_median_ms": 203.9,
+      "eou_median_ms": 231.8
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 231.8,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 591.8,
+        "tts_ttfb_ms": 274.2,
+        "total_perceived_ms": 1127.3,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796027447.4726737
+      },
+      {
+        "turn_index": 2,
+        "eou_delay_ms": 231.5,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 1248.8,
+        "tts_ttfb_ms": 198.6,
+        "total_perceived_ms": 1720.0,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796027458.0076616
+      },
+      {
+        "turn_index": 3,
+        "eou_delay_ms": 232.2,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 539.2,
+        "tts_ttfb_ms": 203.9,
+        "total_perceived_ms": 1035.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796027498.5502708
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Rajesh Sharma?",
+        "raw_text": "<LANG:en-IN>Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Rajesh Sharma?",
+        "ts": 1796027436.603297,
+        "id": "item_ebdf66f64127",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 1.3
+      },
+      {
+        "role": "user",
+        "text": "Yes, Rajesh Sharma here.",
+        "ts": 1796027441.146064,
+        "id": "item_4845f566b951",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.0
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Rajesh. For a quick security check, could you please tell me your date of birth, day, month and year?",
+        "raw_text": "<LANG:en-IN>Thank you, Rajesh. For a quick security check, could you please tell me your date of birth, day, month and year?",
+        "ts": 1796027447.4726737,
+        "id": "item_338b5fe4d78e",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.0
+      },
+      {
+        "role": "user",
+        "text": "It's 14 May 8 8.",
+        "ts": 1796027451.8827019,
+        "id": "item_38d3013ea128",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 19.2
+      },
+      {
+        "role": "assistant",
+        "text": "Sorry, I didn't catch the year clearly. Could you say your birth year once more?",
+        "raw_text": "<LANG:en-IN>Sorry, I didn't catch the year clearly. Could you say your birth year once more?",
+        "ts": 1796027458.0076616,
+        "id": "item_68136ac53d5c",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 2,
+        "turn_start_sec": 19.2
+      },
+      {
+        "role": "user",
+        "text": "It's 88.",
+        "ts": 1796027463.6238346,
+        "id": "item_49965a7adca8",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 3,
+        "turn_start_sec": 31.74
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796027464.7260847,
+        "mode": "static",
+        "result": {
+          "status": "verified",
+          "captured_dob": "14-05-1988",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "turn_idx": 3,
+        "turn_start_sec": 31.74
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you Rajesh. This is a friendly reminder that your Personal Loan EMI of twelve thousand five hundred rupees is due on the fifth of December. Will you be able to pay it on time?",
+        "raw_text": "<LANG:en-IN>Thank you Rajesh. This is a friendly reminder that your Personal Loan EMI of twelve thousand five hundred rupees is due on the fifth of December. Will you be able to pay it on time?",
+        "ts": 1796027474.0367813,
+        "id": "item_496cc2e6099b",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "verified_intro",
+        "interrupted": false,
+        "turn_idx": 3,
+        "turn_start_sec": 31.74
+      },
+      {
+        "role": "user",
+        "text": "Yeah, I will pay it. Send me the link, na?",
+        "ts": 1796027478.0106454,
+        "id": "item_6e7f4df75b07",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 4,
+        "turn_start_sec": 45.32
+      },
+      {
+        "role": "tool",
+        "name": "send_payment_link",
+        "text": "Payment link → sent",
+        "ts": 1796027479.8558006,
+        "mode": "static",
+        "result": {
+          "status": "sent",
+          "phone_last4_spoken": "four, five, six, nine",
+          "note": "The link was sent and the caller has already been told. If they ask for the link again, say in a few words that it's already in their SMS; do not call send_payment_link again. Otherwise wait for their reply."
+        },
+        "turn_idx": 4,
+        "turn_start_sec": 45.32
+      },
+      {
+        "role": "assistant",
+        "text": "Sure, sending that link over right now.",
+        "raw_text": "<LANG:en-IN>Sure, sending that link over right now.",
+        "ts": 1796027483.4056127,
+        "id": "item_64ee27dd8fd0",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "link_bridge",
+        "interrupted": false,
+        "turn_idx": 4,
+        "turn_start_sec": 45.32
+      },
+      {
+        "role": "assistant",
+        "text": "Done, I've sent the payment link by SMS to your number ending in four, five, six, nine. Is there anything else I can help you with?",
+        "raw_text": "<LANG:en-IN>Done, I've sent the payment link by SMS to your number ending in four, five, six, nine. Is there anything else I can help you with?",
+        "ts": 1796027490.7109835,
+        "id": "item_1a1d18566b8d",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "link_sent",
+        "interrupted": false,
+        "turn_idx": 4,
+        "turn_start_sec": 45.32
+      },
+      {
+        "role": "user",
+        "text": "That's it.",
+        "ts": 1796027493.3211992,
+        "id": "item_2af897c02cba",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 5,
+        "turn_start_sec": 62.03
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you for your time, Rajesh. Have a nice day.",
+        "raw_text": "<LANG:en-IN>Thank you for your time, Rajesh. Have a nice day. <HANGUP>",
+        "ts": 1796027498.5502708,
+        "id": "item_13a588cb70cc",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 5,
+        "turn_start_sec": 62.03
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "14-05-88",
+          "language_code": "en-IN",
+          "needs_dynamic_reply": false,
+          "next_focus": "Standard verification, proceed to static EMI intro"
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "14-05-1988",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "mode": "static",
+        "latency_ms": 6.8,
+        "ts": 1796027464.7260847,
+        "phase": "LOAN"
+      },
+      {
+        "name": "send_payment_link",
+        "args": {
+          "language_code": "en-IN",
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "sent",
+          "phone_last4_spoken": "four, five, six, nine",
+          "note": "The link was sent and the caller has already been told. If they ask for the link again, say in a few words that it's already in their SMS; do not call send_payment_link again. Otherwise wait for their reply."
+        },
+        "mode": "static",
+        "latency_ms": 1022.2,
+        "ts": 1796027479.8558006,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-cb431d5b33/audio",
+    "turn_e2e_ms": [
+      1128.6,
+      1720.9,
+      1630.4,
+      1335.5,
+      1037.1
+    ],
+    "recording_duration_s": 73.26
+  },
+  {
+    "label": "02_compound_dob_already_paid_en",
+    "call_id": "call-04d1d53454",
+    "timestamp": 1796031028.5262673,
+    "borrower_id": "LUM-1002",
+    "borrower_name": "Priya raman",
+    "outcome_record": {
+      "borrower_id": "LUM-1002",
+      "verified": true,
+      "outcome": "already_paid",
+      "promise_to_pay_date": null,
+      "payment_link_sent": false,
+      "escalate_to_human": false,
+      "notes": "Borrower confirmed identity and stated they have already paid via UPI. Agent noted the payment may take a couple of days to reflect."
+    },
+    "outcome_source": "jev",
+    "outcome_confidence": 0.99,
+    "escalation_source": null,
+    "escalation_confidence": 0.03,
+    "jev_skipped": false,
+    "call_date": "2026-11-30",
+    "end_reason": "HANGUP",
+    "duration_s": 35.0,
+    "final_language": "en-IN",
+    "latency_summary": {
+      "turns": 2,
+      "median_ms": 1624.5,
+      "p90_ms": 2128.0,
+      "llm_ttft_median_ms": 593.0,
+      "tts_ttfb_median_ms": 287.2,
+      "eou_median_ms": 237.9
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 230.5,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 534.2,
+        "tts_ttfb_ms": 293.3,
+        "total_perceived_ms": 1119.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796031012.000176
+      },
+      {
+        "turn_index": 2,
+        "eou_delay_ms": 245.4,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 651.7,
+        "tts_ttfb_ms": 281.2,
+        "total_perceived_ms": 0.0,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796031028.5131552
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Priya raman?",
+        "raw_text": "<LANG:en-IN>Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Priya raman?",
+        "ts": 1796031000.4915886,
+        "id": "item_1616490e24cd",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 0.88
+      },
+      {
+        "role": "user",
+        "text": "Yes, Priya Raman here.",
+        "ts": 1796031006.235809,
+        "id": "item_0ff3dfc3d094",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 10.57
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Priya. Could you please confirm your date of birth, including the day, month, and year?",
+        "raw_text": "<LANG:en-IN>Thank you, Priya. Could you please confirm your date of birth, including the day, month, and year?",
+        "ts": 1796031012.000176,
+        "id": "item_73b1eea50b4b",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 10.57
+      },
+      {
+        "role": "user",
+        "text": "It's 23 September 1992. I have already paid the payment on UPI.",
+        "ts": 1796031019.9116752,
+        "id": "item_ff6f9f9d3246",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 19.98
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796031020.7202814,
+        "mode": "dynamic",
+        "result": {
+          "status": "verified",
+          "captured_dob": "23-09-1992",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "next_focus": "Caller says the payment was already made on UPI; acknowledge and note it can take a day or two to reflect in our records.",
+          "note": "The caller is verified. Thank them briefly, then give the EMI reminder from the account facts and address next_focus, in one or two short sentences."
+        },
+        "turn_idx": 2,
+        "turn_start_sec": 19.98
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Priya, that's noted. It can take a day or two to reflect in our records. Thank you for your time, Priya. Have a nice day.",
+        "raw_text": "<LANG:en-IN>Thank you, Priya, that's noted. It can take a day or two to reflect in our records. Thank you for your time, Priya. Have a nice day. <HANGUP>",
+        "ts": 1796031028.5131552,
+        "id": "item_cace18653f47",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 2,
+        "turn_start_sec": 19.98
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "23-09-1992",
+          "language_code": "en-IN",
+          "needs_dynamic_reply": true,
+          "next_focus": "Caller says the payment was already made on UPI; acknowledge and note it can take a day or two to reflect in our records."
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "23-09-1992",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "next_focus": "Caller says the payment was already made on UPI; acknowledge and note it can take a day or two to reflect in our records.",
+          "note": "The caller is verified. Thank them briefly, then give the EMI reminder from the account facts and address next_focus, in one or two short sentences."
+        },
+        "mode": "dynamic",
+        "latency_ms": 16.5,
+        "ts": 1796031020.7202814,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-04d1d53454/audio",
+    "turn_e2e_ms": [
+      1120.9,
+      2128.0
+    ],
+    "recording_duration_s": 37.65
+  },
+  {
+    "label": "03_en_to_hi_switch_and_okay_trap",
+    "call_id": "call-dd30d0a6b6",
+    "timestamp": 1796031097.3287857,
+    "borrower_id": "LUM-1001",
+    "borrower_name": "Rajesh Sharma",
+    "outcome_record": {
+      "borrower_id": "LUM-1001",
+      "verified": true,
+      "outcome": "will_pay_on_time",
+      "promise_to_pay_date": null,
+      "payment_link_sent": false,
+      "escalate_to_human": false,
+      "notes": "Borrower verified identity, switched to Hindi, and confirmed they will pay the upcoming EMI due on 5 December 2026 on time."
+    },
+    "outcome_source": "jev",
+    "outcome_confidence": 0.98,
+    "escalation_source": null,
+    "escalation_confidence": 0.03,
+    "jev_skipped": false,
+    "call_date": "2026-11-30",
+    "end_reason": "HANGUP",
+    "duration_s": 45.5,
+    "final_language": "hi-IN",
+    "latency_summary": {
+      "turns": 3,
+      "median_ms": 1248.0,
+      "p90_ms": 1275.5,
+      "llm_ttft_median_ms": 670.8,
+      "tts_ttfb_median_ms": 268.3,
+      "eou_median_ms": 237.8
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 237.8,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 623.1,
+        "tts_ttfb_ms": 339.1,
+        "total_perceived_ms": 1247.8,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796031071.41665
+      },
+      {
+        "turn_index": 2,
+        "eou_delay_ms": 237.8,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 718.4,
+        "tts_ttfb_ms": 197.5,
+        "total_perceived_ms": 1200.7,
+        "language_code": "hi-IN",
+        "source": "llm",
+        "ts": 1796031097.31673
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Rajesh Sharma?",
+        "raw_text": "<LANG:en-IN>Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Rajesh Sharma?",
+        "ts": 1796031059.1138008,
+        "id": "item_a369a272ba5a",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 1.53
+      },
+      {
+        "role": "user",
+        "text": "Yes, Rajesh Sharma here.",
+        "ts": 1796031063.8561897,
+        "id": "item_df1357762354",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.96
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Rajesh. Could you please confirm your date of birth, including the day, month, and year, for a quick security check?",
+        "raw_text": "<LANG:en-IN>Thank you, Rajesh. Could you please confirm your date of birth, including the day, month, and year, for a quick security check?",
+        "ts": 1796031071.41665,
+        "id": "item_f69e13a5d9ca",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.96
+      },
+      {
+        "role": "user",
+        "text": "14 May 1988. हिंदी में बात कर दीजिए।",
+        "ts": 1796031077.0987246,
+        "id": "item_0af570a42ff8",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 22.87
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796031077.8696146,
+        "mode": "static",
+        "result": {
+          "status": "verified",
+          "captured_dob": "14-05-1988",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "turn_idx": 2,
+        "turn_start_sec": 22.87
+      },
+      {
+        "role": "assistant",
+        "text": "धन्यवाद Rajesh जी। बस याद दिलाना था कि आपके Personal Loan की बारह हज़ार पाँच सौ रुपये की EMI पाँच दिसंबर को due है। क्या आप समय पर payment कर पाएँगे?",
+        "raw_text": "<LANG:hi-IN>धन्यवाद Rajesh जी। बस याद दिलाना था कि आपके Personal Loan की बारह हज़ार पाँच सौ रुपये की EMI पाँच दिसंबर को due है। क्या आप समय पर payment कर पाएँगे?",
+        "ts": 1796031087.8188303,
+        "id": "item_492988644c80",
+        "language": "hi-IN",
+        "source": "static",
+        "static_kind": "verified_intro",
+        "interrupted": false,
+        "turn_idx": 2,
+        "turn_start_sec": 22.87
+      },
+      {
+        "role": "user",
+        "text": "Okay.",
+        "ts": 1796031091.9120398,
+        "id": "item_be0834ebbcfd",
+        "phase": "LOAN",
+        "language": "hi-IN",
+        "verified": true,
+        "turn_idx": 3,
+        "turn_start_sec": 38.77
+      },
+      {
+        "role": "assistant",
+        "text": "धन्यवाद Rajesh जी, आपका दिन शुभ हो।",
+        "raw_text": "<LANG:hi-IN>धन्यवाद Rajesh जी, आपका दिन शुभ हो।<HANGUP>",
+        "ts": 1796031097.31673,
+        "id": "item_dc19bad7bcf8",
+        "language": "hi-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 3,
+        "turn_start_sec": 38.77
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "14-05-1988",
+          "language_code": "hi-IN",
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "14-05-1988",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "mode": "static",
+        "latency_ms": 9.9,
+        "ts": 1796031077.8696146,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-dd30d0a6b6/audio",
+    "turn_e2e_ms": [
+      1248.0,
+      1275.5,
+      1202.0
+    ],
+    "recording_duration_s": 48.55
+  },
+  {
+    "label": "04_hardship_waiver_transfer_en",
+    "call_id": "call-d22fba46ad",
+    "timestamp": 1796031337.8012772,
+    "borrower_id": "LUM-1009",
+    "borrower_name": "Ananya Iyer",
+    "outcome_record": {
+      "borrower_id": "LUM-1009",
+      "verified": true,
+      "outcome": "financial_hardship",
+      "promise_to_pay_date": null,
+      "payment_link_sent": false,
+      "escalate_to_human": true,
+      "notes": "Borrower reported job loss and requested an EMI waiver or discount. Call transferred to a specialist."
+    },
+    "outcome_source": "jev",
+    "outcome_confidence": 0.91,
+    "escalation_source": "transfer",
+    "escalation_confidence": 0.98,
+    "jev_skipped": false,
+    "call_date": "2026-11-30",
+    "end_reason": "TRANSFER",
+    "duration_s": 51.4,
+    "final_language": "en-IN",
+    "latency_summary": {
+      "turns": 3,
+      "median_ms": 1193.4,
+      "p90_ms": 1220.1,
+      "llm_ttft_median_ms": 552.0,
+      "tts_ttfb_median_ms": 332.3,
+      "eou_median_ms": 239.0
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 241.4,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 581.7,
+        "tts_ttfb_ms": 335.4,
+        "total_perceived_ms": 1219.7,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796031304.9995072
+      },
+      {
+        "turn_index": 2,
+        "eou_delay_ms": 236.6,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 522.4,
+        "tts_ttfb_ms": 329.2,
+        "total_perceived_ms": 1138.1,
+        "language_code": "en-IN",
+        "source": "llm",
+        "ts": 1796031337.7954967
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Ananya Iyer?",
+        "raw_text": "<LANG:en-IN>Namaste. This is Rhea, calling from Lumen Finance. Am I speaking with Ananya Iyer?",
+        "ts": 1796031293.403472,
+        "id": "item_094dbad7a37b",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 1.46
+      },
+      {
+        "role": "user",
+        "text": "Yes, Ananya speaking.",
+        "ts": 1796031297.828258,
+        "id": "item_fdf60e7eeb34",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.62
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you, Ananya. Could you please tell me your date of birth, day, month and year, for a quick security check?",
+        "raw_text": "<LANG:en-IN>Thank you, Ananya. Could you please tell me your date of birth, day, month and year, for a quick security check?",
+        "ts": 1796031304.9995072,
+        "id": "item_b6e6dedf8204",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.62
+      },
+      {
+        "role": "user",
+        "text": "5 November 1990.",
+        "ts": 1796031310.6101854,
+        "id": "item_e9291c61dbde",
+        "phase": "AUTH",
+        "language": "en-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 21.63
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796031311.3375401,
+        "mode": "static",
+        "result": {
+          "status": "verified",
+          "captured_dob": "05-11-1990",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "turn_idx": 2,
+        "turn_start_sec": 21.63
+      },
+      {
+        "role": "assistant",
+        "text": "Thank you Ananya. This is a friendly reminder that your Credit Card EMI of six thousand three hundred seventy-five rupees is due on the tenth of December. Will you be able to pay it on time?",
+        "raw_text": "<LANG:en-IN>Thank you Ananya. This is a friendly reminder that your Credit Card EMI of six thousand three hundred seventy-five rupees is due on the tenth of December. Will you be able to pay it on time?",
+        "ts": 1796031321.0298078,
+        "id": "item_6cb8265f75f8",
+        "language": "en-IN",
+        "source": "static",
+        "static_kind": "verified_intro",
+        "interrupted": false,
+        "turn_idx": 2,
+        "turn_start_sec": 21.63
+      },
+      {
+        "role": "user",
+        "text": "I lost my job this month. Can you waive this EMI or give me a discount?",
+        "ts": 1796031327.0159302,
+        "id": "item_bc00b36cc94f",
+        "phase": "LOAN",
+        "language": "en-IN",
+        "verified": true,
+        "turn_idx": 3,
+        "turn_start_sec": 35.77
+      },
+      {
+        "role": "assistant",
+        "text": "I'm really sorry to hear that, Ananya, I understand how difficult this must be. I can't approve a waiver or discount myself, so I'm connecting you with a specialist, please stay on the line.",
+        "raw_text": "<LANG:en-IN>I'm really sorry to hear that, Ananya, I understand how difficult this must be. I can't approve a waiver or discount myself, so I'm connecting you with a specialist, please stay on the line.<TRANSFER>",
+        "ts": 1796031337.7954967,
+        "id": "item_c0ea95349f2b",
+        "language": "en-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 3,
+        "turn_start_sec": 35.77
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "05-11-1990",
+          "language_code": "en-IN",
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "05-11-1990",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "mode": "static",
+        "latency_ms": 3.8,
+        "ts": 1796031311.3375401,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-d22fba46ad/audio",
+    "turn_e2e_ms": [
+      1220.1,
+      1193.4,
+      1138.9
+    ],
+    "recording_duration_s": 54.02
+  },
+  {
+    "label": "05_hindi_overdue_ptp_python_rule",
+    "call_id": "call-90029c3711",
+    "timestamp": 1796032187.055687,
+    "borrower_id": "LUM-1008",
+    "borrower_name": "Ramesh Gupta",
+    "outcome_record": {
+      "borrower_id": "LUM-1008",
+      "verified": true,
+      "outcome": "promised_later_date",
+      "promise_to_pay_date": "2026-12-05",
+      "payment_link_sent": false,
+      "escalate_to_human": false,
+      "notes": "Borrower verified successfully and promised to clear the overdue EMI of 15400 rupees on 2026-12-05."
+    },
+    "outcome_source": "rule",
+    "outcome_confidence": null,
+    "escalation_source": null,
+    "escalation_confidence": null,
+    "jev_skipped": true,
+    "call_date": "2026-11-30",
+    "end_reason": "HANGUP",
+    "duration_s": 50.0,
+    "final_language": "hi-IN",
+    "latency_summary": {
+      "turns": 4,
+      "median_ms": 1260.2,
+      "p90_ms": 3768.6,
+      "llm_ttft_median_ms": 541.0,
+      "tts_ttfb_median_ms": 318.6,
+      "eou_median_ms": 239.9
+    },
+    "latency_metrics": [
+      {
+        "turn_index": 1,
+        "eou_delay_ms": 239.9,
+        "transcription_delay_ms": 0.0,
+        "llm_ttft_ms": 541.0,
+        "tts_ttfb_ms": 318.6,
+        "total_perceived_ms": 1149.4,
+        "language_code": "hi-IN",
+        "source": "llm",
+        "ts": 1796032155.603265
+      }
+    ],
+    "transcript": [
+      {
+        "role": "assistant",
+        "text": "नमस्ते| मैं Lumen Finance से रिया बोल रही हूँ। क्या मेरी बात Ramesh Gupta जी से हो रही है?",
+        "raw_text": "<LANG:hi-IN>नमस्ते| मैं Lumen Finance से रिया बोल रही हूँ। क्या मेरी बात Ramesh Gupta जी से हो रही है?",
+        "ts": 1796032143.9997191,
+        "id": "item_3024e8da1300",
+        "language": "hi-IN",
+        "source": "static",
+        "static_kind": "greeting",
+        "interrupted": false,
+        "turn_idx": 0,
+        "turn_start_sec": 1.39
+      },
+      {
+        "role": "user",
+        "text": "जी, मैं रमेश गुप्ता बोल रहा हूँ।",
+        "ts": 1796032148.751968,
+        "id": "item_adb34462185f",
+        "phase": "AUTH",
+        "language": "hi-IN",
+        "verified": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.07
+      },
+      {
+        "role": "assistant",
+        "text": "धन्यवाद, Ramesh जी। सुरक्षा जाँच के लिए कृपया अपनी जन्म तिथि बताइए, दिन, महीना और साल के साथ।",
+        "raw_text": "<LANG:hi-IN>धन्यवाद, Ramesh जी। सुरक्षा जाँच के लिए कृपया अपनी जन्म तिथि बताइए, दिन, महीना और साल के साथ।",
+        "ts": 1796032155.603265,
+        "id": "item_8c7a6b416477",
+        "language": "hi-IN",
+        "source": "llm",
+        "static_kind": null,
+        "interrupted": false,
+        "turn_idx": 1,
+        "turn_start_sec": 9.07
+      },
+      {
+        "role": "user",
+        "text": "17। February.",
+        "ts": 1796032160.4409006,
+        "id": "item_75dff11f3598",
+        "phase": "AUTH",
+        "language": "hi-IN",
+        "verified": false,
+        "turn_idx": 2,
+        "turn_start_sec": 21.72
+      },
+      {
+        "role": "user",
+        "text": "1970।",
+        "ts": 1796032162.9634542,
+        "id": "item_a5311f875827",
+        "phase": "AUTH",
+        "language": "hi-IN",
+        "verified": false,
+        "turn_idx": 3,
+        "turn_start_sec": 23.29
+      },
+      {
+        "role": "tool",
+        "name": "verify_dob",
+        "text": "DOB check → verified (confidence 1.00) · AUTH → LOAN",
+        "ts": 1796032163.5990086,
+        "mode": "static",
+        "result": {
+          "status": "verified",
+          "captured_dob": "17-02-1970",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "turn_idx": 3,
+        "turn_start_sec": 23.29
+      },
+      {
+        "role": "assistant",
+        "text": "धन्यवाद Ramesh जी। आपके Personal Loan की पंद्रह हज़ार चार सौ रुपये की EMI आठ नवंबर को due थी, जो अब बीस दिन से बकाया है। क्या आप आज इसका payment कर पाएँगे?",
+        "raw_text": "<LANG:hi-IN>धन्यवाद Ramesh जी। आपके Personal Loan की पंद्रह हज़ार चार सौ रुपये की EMI आठ नवंबर को due थी, जो अब बीस दिन से बकाया है। क्या आप आज इसका payment कर पाएँगे?",
+        "ts": 1796032173.7548976,
+        "id": "item_a2daeb99055d",
+        "language": "hi-IN",
+        "source": "static",
+        "static_kind": "verified_intro",
+        "interrupted": false,
+        "turn_idx": 3,
+        "turn_start_sec": 23.29
+      },
+      {
+        "role": "user",
+        "text": "मैं 5 दिसंबर करता हूँ।",
+        "ts": 1796032178.921533,
+        "id": "item_357d31f12d80",
+        "phase": "LOAN",
+        "language": "hi-IN",
+        "verified": true,
+        "turn_idx": 4,
+        "turn_start_sec": 39.11
+      },
+      {
+        "role": "tool",
+        "name": "record_promise_to_pay",
+        "text": "Promise to pay → 2026-12-05 (recorded)",
+        "ts": 1796032179.683978,
+        "mode": "static",
+        "result": {
+          "status": "recorded",
+          "promised_date": "2026-12-05",
+          "promised_date_spoken": "शनिवार, पाँच दिसंबर",
+          "days_away": 5,
+          "note": "The date is recorded and the call is closing. Say nothing more."
+        },
+        "turn_idx": 4,
+        "turn_start_sec": 39.11
+      },
+      {
+        "role": "assistant",
+        "text": "जी ठीक है, मैंने शनिवार, पाँच दिसंबर को payment की तारीख नोट कर ली है। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो।",
+        "raw_text": "<LANG:hi-IN>जी ठीक है, मैंने शनिवार, पाँच दिसंबर को payment की तारीख नोट कर ली है। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो। <HANGUP>",
+        "ts": 1796032187.0488455,
+        "id": "item_6d3938692d06",
+        "language": "hi-IN",
+        "source": "static",
+        "static_kind": "promise_recorded",
+        "interrupted": false,
+        "turn_idx": 4,
+        "turn_start_sec": 39.11
+      }
+    ],
+    "tool_events": [
+      {
+        "name": "verify_dob",
+        "args": {
+          "provided_dob": "17-02-1970",
+          "language_code": null,
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "verified",
+          "captured_dob": "17-02-1970",
+          "confidence": 1.0,
+          "method": "deterministic",
+          "context_phase_before": "AUTH",
+          "context_phase_after": "LOAN",
+          "note": "The EMI reminder has ALREADY been spoken to the caller. Wait for their reply; do not repeat it."
+        },
+        "mode": "static",
+        "latency_ms": 3.4,
+        "ts": 1796032163.5990086,
+        "phase": "LOAN"
+      },
+      {
+        "name": "record_promise_to_pay",
+        "args": {
+          "promised_date_iso": "2026-12-05",
+          "language_code": null,
+          "needs_dynamic_reply": false,
+          "next_focus": null
+        },
+        "result": {
+          "status": "recorded",
+          "promised_date": "2026-12-05",
+          "promised_date_spoken": "शनिवार, पाँच दिसंबर",
+          "days_away": 5,
+          "note": "The date is recorded and the call is closing. Say nothing more."
+        },
+        "mode": "static",
+        "latency_ms": 5.0,
+        "ts": 1796032179.683978,
+        "phase": "LOAN"
+      }
+    ],
+    "audio_url": "/api/calls/call-90029c3711/audio",
+    "turn_e2e_ms": [
+      1150.4,
+      3768.6,
+      1258.5,
+      1261.9
+    ],
+    "recording_duration_s": 52.53
+  }
+]

@@ -69,6 +69,9 @@ class SilenceManager:
         self.user_state = getattr(self.session, "user_state", None) or self.user_state
         self.session.on("agent_state_changed", self._on_agent_state)
         self.session.on("user_state_changed", self._on_user_state)
+        # the caller hanging up closes the session well before job shutdown (which uploads the
+        # session report first): stop here, or a check-in fires into a closed session
+        self.session.on("close", self._on_close)
         self.started = time.monotonic()
         self.quiet_since = time.monotonic()
         self._task = asyncio.create_task(self._run(), name="silence-manager")
@@ -77,6 +80,9 @@ class SilenceManager:
         if self._task is not None:
             self._task.cancel()
             self._task = None
+
+    def _on_close(self, _ev: Any) -> None:
+        self.stop()
 
     def _on_agent_state(self, ev: Any) -> None:
         self.agent_state = ev.new_state

@@ -538,7 +538,7 @@ function EditPanel({ replay, savedPrompt }: { replay: Replay; savedPrompt: strin
   );
 }
 
-function PlaygroundBar({ trace, turnIdx }: { trace: CallTrace; turnIdx: number }) {
+export function PlaygroundBar({ trace, turnIdx, showPromptsLink = true }: { trace: CallTrace; turnIdx: number; showPromptsLink?: boolean }) {
   const replay = useReplay(trace);
   const { loadTurn, turn, phase, setPhase, lang, setLang, temperature, setTemperature, running, result, setResult, error, run, templateSource, setTemplateSource } = replay;
   const [editOpen, setEditOpen] = useState(false);
@@ -575,7 +575,6 @@ function PlaygroundBar({ trace, turnIdx }: { trace: CallTrace; turnIdx: number }
   };
 
   const canRun = !!turn?.user_text && !running && replay.messages.length > 0;
-  const deep = trace.eval_run ? `eval_run=${encodeURIComponent(trace.eval_run)}&trial=${encodeURIComponent(trace.call_id)}` : `call_id=${encodeURIComponent(trace.call_id)}`;
 
   return (
     <div className="shrink-0 rounded-xl border border-ink-700 bg-ink-900">
@@ -633,14 +632,20 @@ function PlaygroundBar({ trace, turnIdx }: { trace: CallTrace; turnIdx: number }
           <button onClick={run} disabled={!canRun} className={primaryBtnCls}>
             {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Replay Turn
           </button>
-          <a href={`#/prompt?${deep}&turn=${turn?.turn_idx ?? ""}`} target="_blank" rel="noreferrer" className={linkBtnCls} title="Open the Prompt editor in a new tab, with this turn loaded in the Playground">
-            Prompt editor <ExternalLink size={11} />
-          </a>
+          {showPromptsLink && (
+            <a href={`#${promptsPath(trace)}?turn=${turn?.turn_idx ?? ""}`} className={linkBtnCls} title="The full prompt of every turn of this call">
+              Prompt by turn <ExternalLink size={11} />
+            </a>
+          )}
         </div>
       </div>
     </div>
   );
 }
+
+/** The Prompt-by-turn page of a call or an eval trial. */
+export const promptsPath = (trace: { call_id: string; eval_run?: string }) =>
+  trace.eval_run ? `/traces/eval/${encodeURIComponent(trace.eval_run)}/${encodeURIComponent(trace.call_id)}/prompts` : `/traces/${encodeURIComponent(trace.call_id)}/prompts`;
 
 // ── header ───────────────────────────────────────────────────────────────────
 export function LayersStrip({ layers, passed }: { layers?: EvalLayers; passed?: boolean }) {

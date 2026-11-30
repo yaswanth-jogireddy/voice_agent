@@ -3,7 +3,7 @@
    Render nothing to fall through to the else (config.json, decided by Jev). #}
 {% if not verified and failed_auth_attempts >= 2 %}
   verification_failed
-{% elif caller_turns == 0 %}
+{% elif caller_turns == 0 or (end_reason == "SILENCE_TIMEOUT" and not promise_to_pay_date and not payment_link_sent) %}
   no_response
 {% elif promise_to_pay_date %}
   {% set threshold = due_date if days_overdue <= 0 else today_iso %}

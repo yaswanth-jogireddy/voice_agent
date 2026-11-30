@@ -59,10 +59,10 @@ FACTS: dict[str, str] = {
 DEFAULT_CONFIG: dict[str, Any] = {
     "outcome_prompt": "Which single outcome best describes how the call ended?",
     "outcome": {
-        "will_pay_on_time": "Verified caller committed to pay on or before the due date (or today, if overdue).",
+        "will_pay_on_time": "Verified caller committed to pay on or before the due date (or today, if overdue), including a brief confirmation like 'yes', 'okay', or 'haan' when asked if they can pay on time.",
         "already_paid": "Caller says the EMI has already been paid.",
         "promised_later_date": "Caller committed to pay on a specific later date.",
-        "financial_hardship": "Caller cannot pay due to hardship or medical emergency.",
+        "financial_hardship": "Caller reports financial hardship (unable to pay) or a medical emergency (hospitalization / urgent crisis).",
         "disputed": "Caller disputes the amount or says the loan is not theirs.",
         "escalated": "Caller asked to speak with a human without a hardship or dispute reason.",
         "wrong_number": "A wrong number: the person who answered does not know the borrower.",
@@ -72,7 +72,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "no_response": "Nobody responded meaningfully.",
         "verification_failed": "The caller gave a date of birth that did not match, or would not or could not give it.",
     },
-    "escalation_prompt": "Did the caller report hardship, medical emergency, dispute, or explicitly ask for a human?",
+    "escalation_prompt": "Did the caller report hardship, a medical emergency, a dispute, ask for a waiver/discount/extension, or explicitly ask for a human?",
     "escalation_threshold": settings.jev_escalation_threshold,
 }
 

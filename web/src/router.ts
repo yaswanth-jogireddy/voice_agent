@@ -4,6 +4,7 @@ export type Route =
   | { name: "studio" }
   | { name: "traces" }
   | { name: "trace"; callId: string }
+  | { name: "turnPrompts"; callId?: string; runId?: string; trialId?: string; turn: number | null }
   | { name: "prompt"; params: Record<string, string> }
   | { name: "tools" }
   | { name: "dispositions" }
@@ -20,9 +21,13 @@ export function parseHash(hash: string): Route {
   const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
   const params = Object.fromEntries(new URLSearchParams(query));
   switch (parts[0]) {
-    case "traces":
+    case "traces": {
+      const turn = params.turn != null && params.turn !== "" && !Number.isNaN(Number(params.turn)) ? Number(params.turn) : null;
+      if (parts[1] === "eval" && parts[2] && parts[3] && parts[4] === "prompts") return { name: "turnPrompts", runId: parts[2], trialId: parts[3], turn };
+      if (parts[1] && parts[1] !== "eval" && parts[2] === "prompts") return { name: "turnPrompts", callId: parts[1], turn };
       if (parts[1] === "eval" && parts[2] && parts[3]) return { name: "evalTrial", runId: parts[2], trialId: parts[3] };
       return parts[1] ? { name: "trace", callId: parts[1] } : { name: "traces" };
+    }
     case "prompt":
     case "prompts":
     case "playground": // old deep links: Prompt tab + the call's Playground drawer

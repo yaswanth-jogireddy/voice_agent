@@ -2,9 +2,9 @@
 
   {% if response.status == "in_progress" %}
     {% if language_code == "hi-IN" %}
-      जी, मैं अभी payment link भेज रही हूँ...
+      जी, मैं अभी payment link भेज रही हूँ।
     {% else %}
-      Sure, sending that link over right now...
+      Sure, sending that link over right now.
     {% endif %}
 
   {% elif response.status == "sent" and not input.needs_dynamic_reply %}

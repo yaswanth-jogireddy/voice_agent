@@ -7,6 +7,7 @@ import type {
   EvalJobRequest,
   EvalResult,
   EvalRunListItem,
+  EvalOverview,
   EvalScenario,
   FirstMessageDoc,
   OutcomeConfig,
@@ -131,6 +132,7 @@ export const api = {
   // evals
   evalRuns: () => request<EvalRunListItem[]>("/api/evals/runs"),
   evalRun: (id: string) => request<EvalResult>(`/api/evals/runs/${enc(id)}`),
+  evalOverview: () => request<EvalOverview>("/api/evals/overview"),
   evalTrial: (runId: string, trialId: string) => request<CallTrace>(`/api/evals/runs/${enc(runId)}/trials/${enc(trialId)}`),
   evalScenarios: () => request<EvalScenario[]>("/api/evals/scenarios"),
   saveEvalScenario: (s: Omit<EvalScenario, "builtin">) => request<EvalScenario>("/api/evals/scenarios", { method: "POST", ...json(s) }),

@@ -13,9 +13,9 @@ FastAPI :8000  — borrowers CRUD · LiveKit token + AgentDispatch · outcomes �
 
 ## Dev mode vs demo mode (`APP_MODE`)
 
-The UI has five tabs in dev (`Studio | Traces | Prompt | Tools | Evals`) and two in demo (`Studio | Traces`), and one **engine pill** (e.g. `DeepSeek-V4.1 · saaras:v4 · rhea`). The pill opens the **Engine & Voice Config** drawer, which covers:
+The UI has six tabs in dev (`Studio | Traces | Prompt | Tools | Dispositions | Evals`) and two in demo (`Studio | Traces`), and one **engine pill** (e.g. `DeepSeek-V4.1 · saaras:v4 · rhea`). The pill opens the **Engine & Voice Config** drawer, which covers:
 - **ASR:** provider/model, endpointing delay, interruption words.
-- **TTS:** provider/model, voice, language mode, speed.
+- **TTS:** provider/model, voice, language mode, speed, Smallest continuations (off by default).
 - **LLM:** provider/model, temperature, thinking level.
 - **Silence:** seconds before "are you still there?", further seconds before the goodbye + hang-up, and the max call length.
 - **Switches:** tool shortcuts and noise cancellation.
@@ -40,7 +40,7 @@ The config is saved server-side (`PUT /api/config/pipeline` → `data/pipeline_c
 **Recording.** LiveKit's recorder already writes each call as stereo OGG on one timeline (caller on the left channel, Rhea on the right). At call end it is exported to `data/recordings/{call_id}.wav` (16 kHz, 16-bit). Per-turn offsets (`turn_start_sec`) are measured from the recorder's start time.
 
 **Backend APIs for evals.** These let you, Claude, or another service create and run evals without the UI:
-- `GET /api/evals/scenarios` lists the 12 built-in scenarios plus the custom ones.
+- `GET /api/evals/scenarios` lists the 23 built-in scenarios (22 default + 1 extra) plus the custom ones.
 - `POST /api/evals/scenarios` upserts a custom scenario: `{id, title, borrower_id, persona, expected: {verified, outcomes[], payment_link_sent, escalate_to_human, end_action, promise_to_pay_date, check_promise, final_language, …}}`. It is stored in `data/eval_scenarios_custom.json`, which you can also edit by hand.
 - `DELETE /api/evals/scenarios/{id}` removes a custom scenario.
 - `POST /api/evals/jobs {scenario_ids?, trials, label, include_extra?, llm_provider?, llm_model?}` starts `python -m evals.run_evals` in the background.
@@ -82,8 +82,8 @@ Open http://localhost:5173, pick a borrower, and click **Start call**. On macOS/
 |---|---|
 | `python scripts/dev.py` | API + LiveKit worker + web UI, with prefixed logs |
 | `python -m voice.agent_worker console` | Talk to Rhea from the terminal (mic/speakers), borrower = `CONSOLE_BORROWER_ID` |
-| `python -m evals.run_evals` | 12 scenarios × 3 trials = 36 automated conversations → `data/eval_results/` + Evals dashboard |
-| `python -m pytest -q` | 344 unit + offline integration tests (no API keys needed) |
+| `python -m evals.run_evals [--all] [--lang hi] [--trials N]` | 22 scenarios × `EVAL_TRIALS` (default 3) automated conversations → `data/eval_results/` + Evals dashboard; `--all` adds the impostor, `--lang hi` runs every scenario in Hindi |
+| `python -m pytest -q` | 405 unit + offline integration tests (no API keys needed) |
 | `python scripts/voice_e2e.py --script happy\|freeform\|dynamic [--pipeline '{"stt_provider":"smallest"}']` | Simulated caller over real WebRTC; prints caller-side latency per turn |
 
 ---
@@ -142,10 +142,11 @@ They're logged per turn, streamed to the UI's latency waterfall, summarised per 
 **Reductions:**
 - **No local VAD.** `vad=None` with Sarvam's server-side end-of-speech (`turn_detection="stt"`, endpointing `min_delay=0.07 s`) avoids a Silero/Sarvam double-endpoint.
 - **Preemptive generation.** The LLM starts on the final transcript before the turn is committed.
-- **Gemini 3.5 Flash-Lite with `thinking_level=minimal`.** Thoughts are never streamed or spoken.
-- **Smallest `lightning_v3.1_pro` over a pre-warmed WebSocket.** Tokens are streamed as they arrive, with continuation context so the server releases audio at the first sentence boundary (`max_buffer_delay_ms=600`).
+- **DeepSeek V4.1 Flash-fast on Nebius** (600–650 ms TTFT in calls), with Gemini 3.5 Flash-Lite (`thinking_level=minimal`) as the fallback on an error, rate limit or a stall over 3 s. Thoughts are never streamed or spoken.
+- **Smallest `lightning_v3.1_pro` over a pre-warmed WebSocket.** Tokens are streamed as they arrive and each reply is synthesized in one pass when the LLM's final flush arrives (`use_continuations=False`, `max_buffer_flush_ms=0`).
+- **Continuations off (measured voice-quality fix).** With the plugin default `use_continuations=True`, the server released a reply in several chunks: the unprimed first chunk rushed (~7.0 syl/s), later chunks were ~30% slower (~5.4 syl/s), streamed replies were cut mid-phrase ("security | check"), and the socket was dropped and reconnected after every turn. With it off, the pace is even from the first word and the socket stays warm in the pool. DeepSeek finishes a 1–2 sentence turn ~45–150 ms after its first token, so the extra wait is small. Toggle it in Engine & Voice Config (`tts_use_continuations`, env `TTS_USE_CONTINUATIONS`); `max_buffer_delay_ms=600` applies only when it is on.
 - **Static (non-LLM) phrases** for the greeting, verified intro, link confirmation and recoveries, so those turns have zero LLM latency.
-- **Dead-air bridge.** `send_payment_link` speaks "Sure, sending that link over right now…" during the 1.8 s gateway call, and skips the bridge if Gemini already said something that turn.
+- **Dead-air bridge.** `send_payment_link` speaks "Sure, sending that link over right now…" during the mock gateway call (`PAYMENT_LINK_LATENCY_S`, default 1 s), and skips the bridge if the LLM already said something that turn.
 - **Jev only off the hot path.** It runs only for fuzzy DOBs (~100 ms) and post-call classification, never on normal turns.
 
 **Measured results.** These come from `scripts/voice_e2e.py`: a simulated caller joins over WebRTC through LiveKit Cloud (India South), speaks pre-synthesized lines, and times from the end of its own speech to Rhea's first audio. That is the caller's side, network included.
@@ -188,7 +189,7 @@ The fixes that got there:
 
 ## Evals
 
-`evals/` runs **the same `LumenAgent`, prompts, tools, Jev gate, tag parser and outcome builder** as the voice worker, inside a text-only LiveKit `AgentSession` against a Gemini-simulated borrower. 12 scenarios × 3 trials: the 8 behaviours the brief requires plus 4 tricky ones (spouse pressure, Hindi "okay" affirmation trap, SMS-gateway timeout, rude/off-topic caller). `--all` adds an impostor-fails-DOB-twice scenario.
+`evals/` runs **the same `LumenAgent`, prompts, tools, Jev gate, tag parser and outcome builder** as the voice worker, inside a text-only LiveKit `AgentSession` against a simulated borrower (DeepSeek V4.1 Flash, Gemini 3.5 Flash as backup). 22 scenarios: the 8 behaviours the brief requires, 4 tricky ones (spouse pressure, Hindi "okay" affirmation trap, SMS-gateway timeout, rude/off-topic caller) and 10 more (medical emergency before/after verification, busy at the greeting, DOB + link in one turn, a promise more than 7 days out, promise + waiver in one turn, spouse hands the phone over, unclear speech for 3 attempts, a charges complaint that needs a transfer, a Hindi caller who says dates in English). `--all` adds an impostor-fails-DOB-twice scenario; `--lang hi` re-runs every scenario as a full Hindi call. Latest results: 39/42 on the last full English run, 20/22 all-Hindi, and every failing scenario passed its targeted re-run (per-run summaries in [`evals/results/`](evals/results/)).
 
 | Metric | Scored by | Trust |
 |---|---|---|
@@ -202,12 +203,24 @@ The fixes that got there:
 
 See **[evals/REPORT.md](evals/REPORT.md)** for results, real failures found, fixes and next steps.
 
+## Golden calls (recorded live calls)
+
+[`golden_calls/`](golden_calls/) holds five real browser calls with the shipped pipeline: the recording (`recordings/*.wav`, stereo 16 kHz, caller on the left channel, Rhea on the right), the full trace (`traces/*.json`: prompts, raw LLM output, tool calls, latency spans) and the outcome records (`golden_outcomes.json`).
+
+| # | Call | Length | Outcome record |
+|---|---|---|---|
+| 01 | Happy path, asks for the payment link (EN) | 73 s | verified, will_pay_on_time, link sent, HANGUP |
+| 02 | DOB and "already paid" in one turn (EN) | 38 s | verified, already_paid, HANGUP |
+| 03 | Switches English → Hindi, then says "okay" (must stay in Hindi) | 49 s | verified, will_pay_on_time, HANGUP |
+| 04 | Financial hardship + waiver request (EN) | 54 s | verified, financial_hardship, escalate, TRANSFER |
+| 05 | Hindi, overdue, promises a later date | 53 s | verified, promised_later_date 2026-12-05, HANGUP |
+
 ## Stack choices and trade-offs
 
 - **LiveKit Agents 1.9 + LiveKit Cloud:** WebRTC from the browser, built-in barge-in, preemptive generation, per-turn metrics, and BVC noise cancellation. The same `Agent` class runs text-only for evals.
 - **Sarvam saaras:v4:** strong on Indian English, Hindi and code-mixed speech, with `language="unknown"` for per-utterance detection and server-side VAD. The trade-off is that we depend on its endpointing quality instead of a local turn detector.
 - **Smallest lightning_v3.1_pro + `rhea`:** low-TTFB WebSocket streaming and a natural Indian voice in both English and Hindi. Plain `lightning_v3.1` is retired on Nov 30, 2026, so it's never used. `scripts/smoke_test.py --tts-languages` renders `en`/`hi`/`auto` samples to choose `TTS_LANGUAGE_MODE`.
-- **Gemini 3.5 Flash-Lite:** the lowest TTFT in the Gemini family with reliable tool calling. Set `LLM_MODEL=gemini-3.5-flash` (or `run_evals --llm-model`) to benchmark quality against latency.
+- **DeepSeek V4.1 Flash-fast on Nebius (default LLM):** the lowest TTFT we measured with reliable tool calling (600–650 ms in calls vs 850–950 ms for Gemini 3.5 Flash-Lite). The trade-off: it sometimes writes Hindi in Latin script, which the eval's script check catches (see `evals/REPORT.md`). **Gemini 3.5 Flash-Lite** is the automatic fallback. `run_evals --llm-provider/--llm-model` benchmarks any other model on the same scenarios.
 - **Jev (TypeSafe System One):** typed yes/no and choice decisions in ~100 ms, with probabilities, for fuzzy DOB matching, outcome classification and judging. It's never used on the hot path.
 
 ## Repository layout
@@ -218,13 +231,14 @@ core/      engine shared by voice + evals: models, formatters, prompts (Jinja2),
 voice/     LiveKit worker, silence watchdog, DataChannel telemetry
 server/    FastAPI control API
 web/       React + Vite + Tailwind + @livekit/components-react studio UI
-evals/     scenarios, borrower simulator, metrics, runner, REPORT.md
+evals/     scenarios, borrower simulator, metrics, runner, REPORT.md, results/ (per-run summaries)
+golden_calls/  five recorded live calls: recordings, traces, outcome records
 scripts/   smoke_test.py, dev.py
 tests/     unit tests + offline LiveKit integration test (scripted LLM)
 data/      borrowers.json, call_outcomes.json, eval_results/
 ```
 
-## Deviations from SPEC.md (deliberate)
+## Implementation decisions (deliberate)
 
 - Latency uses `ChatMessage.metrics` (`e2e_latency`, …), because `metrics_collected` is deprecated in livekit-agents 1.9.
 - Jev DOB check runs only when the deterministic parser can't confirm the match. That saves a network hop on the common path; the pass rule is unchanged.
@@ -236,4 +250,4 @@ data/      borrowers.json, call_outcomes.json, eval_results/
 
 - Two-word backchannels ("theek hai", "haan ji") can still interrupt, because `min_words=2`. A phrase-level backchannel filter on interim transcripts is the next step.
 - Single-voice TTS language switching depends on Smallest's `hi`/`en` handling for `rhea`. Verify with the smoke-test samples.
-- Voice-level evals (a TTS-spoken borrower through STT) and voicemail detection are not implemented.
+- Voice-level evals are partial: `scripts/voice_e2e.py` drives a scripted, TTS-spoken caller over real WebRTC and measures caller-side latency, but it has no LLM persona or grading. Voicemail detection is not implemented; a silent line gets the check-in and then the silence hang-up.

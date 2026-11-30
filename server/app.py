@@ -227,6 +227,17 @@ def list_eval_runs() -> list[dict[str, Any]]:
     return runs
 
 
+@app.get("/api/evals/overview")
+def eval_overview() -> dict[str, Any]:
+    """Latest result per scenario across all saved runs (as written, and all-Hindi)."""
+    _require_dev()
+    from evals.overview import build_overview
+    from evals.scenarios import all_scenarios
+
+    docs = [read_json(p, {}) for p in sorted(EVAL_RESULTS_DIR.glob("run_*.json"))]
+    return build_overview([d for d in docs if d], [(s.id, s.title) for s in all_scenarios()])
+
+
 @app.get("/api/evals/latest")
 def latest_eval() -> dict[str, Any]:
     _require_dev()

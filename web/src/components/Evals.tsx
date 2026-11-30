@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errorText } from "../api";
 import { useAppConfig } from "../appConfig";
 import { useEvalTrial } from "../hooks";
-import type { EvalJob, EvalResult, EvalResultsRow, EvalRun, EvalRunListItem, EvalScenario, PersonaVerdict } from "../types";
+import type { EvalJob, EvalOverview, EvalResult, EvalResultsRow, EvalRun, EvalRunListItem, EvalScenario, PersonaVerdict } from "../types";
 import { usePlayground } from "./Playground";
+import { navigate } from "../router";
 import { LayersStrip } from "./TraceAnalyzer";
 import { TraceTranscript } from "./Traces";
 import { Badge, Card, EmptyState, ErrorNote, JsonView, OutcomeBadge, SlideOver, Stat, cx, fmtMs, inputCls, linkBtnCls, primaryBtnCls } from "./ui";
@@ -358,7 +359,7 @@ function TrialDrawer({
               <button
                 onClick={() => {
                   onClose();
-                  openPlayground({ eval_run: runId, trial: trialId });
+                  navigate(`/traces/eval/${encodeURIComponent(runId)}/${encodeURIComponent(trialId)}/prompts`);
                 }}
                 className={linkBtnCls}
               >
@@ -386,34 +387,30 @@ function TrialDrawer({
   );
 }
 
-function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]; runId: string | null; setRunId: (id: string) => void; reload: () => void }) {
-  const [result, setResult] = useState<EvalResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!runId) return;
-    setResult(null);
-    api
-      .evalRun(runId)
-      .then((r) => {
-        setResult(r);
-        setError(null);
-      })
-      .catch((e) => setError(errorText(e)));
-  }, [runId]);
+const OVERVIEW = "__overview__";
+const fmtRunDate = (ts?: number | null) => (ts ? new Date(ts * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-  const rows = useMemo(() => (result ? buildRows(result) : []), [result]);
+/** Drawer state for a results table: the open scenario/trial, and ↑ / ↓ between scenarios that ran. */
+function useTrialNav(rows: EvalResultsRow[], resetKey: unknown) {
   const [open, setOpen] = useState<{ scenario: string; trial: string } | null>(null);
-  useEffect(() => setOpen(null), [runId]);
+  useEffect(() => setOpen(null), [resetKey]);
   const openIdx = open ? rows.findIndex((r) => r.scenario_id === open.scenario) : -1;
   const openRow = openIdx >= 0 ? rows[openIdx] : null;
-  const step = useCallback(
+  const neighbour = useCallback(
     (d: number) => {
-      const next = rows[openIdx + d];
-      if (next?.trial_ids.length) setOpen({ scenario: next.scenario_id, trial: next.trial_ids[0] });
+      if (openIdx < 0) return -1;
+      for (let i = openIdx + d; i >= 0 && i < rows.length; i += d) if (rows[i].trial_ids.length) return i;
+      return -1;
     },
     [rows, openIdx],
   );
-  // ↑ / ↓ move between scenarios while the drawer is open
+  const step = useCallback(
+    (d: number) => {
+      const i = neighbour(d);
+      if (i >= 0) setOpen({ scenario: rows[i].scenario_id, trial: rows[i].trial_ids[0] });
+    },
+    [rows, neighbour],
+  );
   useEffect(() => {
     if (!openRow) return;
     const h = (e: KeyboardEvent) => {
@@ -426,6 +423,220 @@ function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [openRow, step]);
+  return { open, setOpen, openRow, step, canStep: [neighbour(-1) >= 0, neighbour(1) >= 0] as [boolean, boolean] };
+}
+
+function ResultsTable({
+  rows,
+  openScenario,
+  onOpen,
+  onOpenRun,
+}: {
+  rows: EvalResultsRow[];
+  openScenario: string | null;
+  onOpen: (scenario: string, trial: string) => void;
+  /** overview: adds a "Latest run" column that jumps to that run */
+  onOpenRun?: (runId: string) => void;
+}) {
+  const heads = ["Scenario", "Trials pass", "Outcome", "Persona verdict", "Guardrails", "LLM TTFT P50 / P90", "Turns", "Trials", ...(onOpenRun ? ["Latest run"] : [])];
+  return (
+    <div className="scroll-thin overflow-x-auto">
+      <table className={cx("w-full text-left text-[12.5px]", onOpenRun ? "min-w-[980px]" : "min-w-[820px]")}>
+        <thead className="text-[10.5px] uppercase tracking-wider text-slate-500">
+          <tr className="border-b border-ink-700/70">
+            {heads.map((h) => (
+              <th key={h} className="py-2 pr-3 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const ran = r.trial_ids.length > 0;
+            return (
+              <tr
+                key={r.scenario_id}
+                onClick={() => ran && onOpen(r.scenario_id, r.trial_ids[0])}
+                className={cx(
+                  "border-b border-ink-800 align-top transition-colors",
+                  ran ? "cursor-pointer" : "opacity-60",
+                  openScenario === r.scenario_id ? "bg-ink-800" : ran && "hover:bg-ink-850",
+                )}
+              >
+                <td className="py-2 pr-3">
+                  <div className="font-mono text-[12px] text-slate-100">{r.scenario_id}</div>
+                  <div className="text-[11px] text-slate-500">{r.title}</div>
+                </td>
+                <td className="py-2 pr-3">
+                  {ran ? (
+                    <Badge tone={r.trials_pass === r.trials_total ? "green" : r.trials_pass === 0 ? "red" : "amber"}>
+                      {r.trials_pass}/{r.trials_total}
+                    </Badge>
+                  ) : (
+                    <span className="whitespace-nowrap text-[11px] text-slate-500">not run</span>
+                  )}
+                </td>
+                <td className="py-2 pr-3">
+                  <div className="flex flex-wrap gap-1">
+                    {[...new Set(r.outcomes)].map((o) => (
+                      <OutcomeBadge key={o} outcome={o} />
+                    ))}
+                  </div>
+                </td>
+                <td className="py-2 pr-3">
+                  <div className="flex flex-wrap gap-1">
+                    {r.persona.some((p) => p.verdict) ? (
+                      r.persona.map((p, i) =>
+                        p.verdict ? (
+                          <span key={i} title={p.reason ?? undefined} className="cursor-help">
+                            <Badge tone={VERDICT_TONE[p.verdict]}>{p.verdict}</Badge>
+                          </span>
+                        ) : (
+                          <span key={i} className="text-slate-600">
+                            —
+                          </span>
+                        ),
+                      )
+                    ) : (
+                      <span className="text-slate-600">—</span>
+                    )}
+                  </div>
+                </td>
+                <td className="py-2 pr-3 tabular-nums">{r.guardrail_violations ? <Badge tone="red">{r.guardrail_violations}</Badge> : <span className="text-slate-600">{ran ? 0 : "—"}</span>}</td>
+                <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-slate-300">
+                  {fmtMs(r.llm_ttft_p50_ms)} <span className="text-slate-600">/</span> {fmtMs(r.llm_ttft_p90_ms)}
+                </td>
+                <td className="py-2 pr-3 tabular-nums text-slate-400">{r.avg_turns == null ? "—" : r.avg_turns.toFixed(1)}</td>
+                <td className="py-2 pr-3">
+                  <div className="flex flex-wrap gap-1">
+                    {r.trial_ids.map((id, i) => (
+                      <button
+                        key={id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpen(r.scenario_id, id);
+                        }}
+                        title={`Open trial ${i + 1}`}
+                        className={cx(
+                          "rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold ring-1",
+                          r.trial_pass?.[i] ? "bg-zinc-500/15 text-zinc-300 ring-zinc-400/30" : "bg-rose-500/15 text-rose-300 ring-rose-400/30",
+                        )}
+                      >
+                        T{i + 1}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+                {onOpenRun && (
+                  <td className="py-2">
+                    {r.run_id ? (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenRun(r.run_id!);
+                        }}
+                        title={`Open ${r.run_id}`}
+                        className="group text-left"
+                      >
+                        <div className="text-[11.5px] text-slate-300 group-hover:text-white group-hover:underline">{r.run_label || r.run_id}</div>
+                        <div className="text-[10.5px] text-slate-500">{fmtRunDate(r.run_created_at)}</div>
+                      </button>
+                    ) : (
+                      <span className="text-slate-600">—</span>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Every scenario with its most recent result across all saved runs (as written, then all-Hindi). */
+function OverviewResults({ onOpenRun, reloadKey }: { onOpenRun: (runId: string) => void; reloadKey: unknown }) {
+  const [data, setData] = useState<EvalOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [group, setGroup] = useState<"as_written" | "hi">("as_written");
+  useEffect(() => {
+    api
+      .evalOverview()
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((e) => setError(errorText(e)));
+  }, [reloadKey]);
+  const nav = useTrialNav(data?.[group].rows ?? [], data);
+
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <p className="py-6 text-center text-[12.5px] text-slate-500">Loading…</p>;
+  const en = data.as_written;
+  const hi = data.hi;
+  const notRun = en.rows.filter((r) => !r.trials_total).length;
+  const openIn = (g: "as_written" | "hi") => (scenario: string, trial: string) => {
+    setGroup(g);
+    nav.setOpen({ scenario, trial });
+  };
+  const rate = en.trials_total ? en.trials_pass / en.trials_total : null;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <Stat
+          label="Scenarios passing"
+          value={`${en.scenarios_passing}/${en.scenarios_run}`}
+          sub="all trials of each scenario's latest run"
+          tone={en.scenarios_passing === en.scenarios_run ? "good" : "warn"}
+        />
+        <Stat label="Trials passing" value={pct(rate)} sub={`${en.trials_pass}/${en.trials_total} trials`} tone={rate == null ? undefined : rate >= 0.9 ? "good" : rate >= 0.7 ? "warn" : "bad"} />
+        <Stat label="All-Hindi passing" value={hi.scenarios_run ? `${hi.scenarios_passing}/${hi.scenarios_run}` : "—"} sub="--lang hi runs" />
+        <Stat label="Runs" value={data.run_count} sub={notRun ? `${notRun} scenario${notRun > 1 ? "s" : ""} not run yet` : "every scenario has a result"} />
+      </div>
+      <Card title="Latest result per scenario">
+        <p className="mb-2 text-[11.5px] leading-relaxed text-slate-500">
+          Each row is the most recent run that included the scenario, linked on the right. A targeted re-run covers only a few scenarios, so this is where every scenario stands.
+        </p>
+        <ResultsTable rows={en.rows} openScenario={group === "as_written" ? nav.open?.scenario ?? null : null} onOpen={openIn("as_written")} onOpenRun={onOpenRun} />
+      </Card>
+      {hi.scenarios_run > 0 && (
+        <Card title="Latest result per scenario — all Hindi (--lang hi)">
+          <ResultsTable rows={hi.rows} openScenario={group === "hi" ? nav.open?.scenario ?? null : null} onOpen={openIn("hi")} onOpenRun={onOpenRun} />
+        </Card>
+      )}
+      <TrialDrawer
+        runId={nav.openRow?.run_id ?? ""}
+        row={nav.openRow}
+        trialId={nav.open?.trial ?? null}
+        onTrial={(id) => nav.open && nav.setOpen({ ...nav.open, trial: id })}
+        onStep={nav.step}
+        canStep={nav.canStep}
+        onClose={() => nav.setOpen(null)}
+      />
+    </>
+  );
+}
+
+function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]; runId: string | null; setRunId: (id: string) => void; reload: () => void }) {
+  const overview = runId === OVERVIEW;
+  const [result, setResult] = useState<EvalResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setResult(null);
+    if (!runId || runId === OVERVIEW) return;
+    api
+      .evalRun(runId)
+      .then((r) => {
+        setResult(r);
+        setError(null);
+      })
+      .catch((e) => setError(errorText(e)));
+  }, [runId]);
+
+  const rows = useMemo(() => (result ? buildRows(result) : []), [result]);
+  const nav = useTrialNav(rows, runId);
 
   if (!runs.length) {
     return (
@@ -447,7 +658,8 @@ function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={runId ?? ""} onChange={(e) => setRunId(e.target.value)} className={cx(inputCls, "sm:w-[460px]")}>
+        <select value={runId ?? OVERVIEW} onChange={(e) => setRunId(e.target.value)} className={cx(inputCls, "sm:w-[460px]")}>
+          <option value={OVERVIEW}>Overview — latest result per scenario ({runs.length} runs)</option>
           {runs.map((r) => (
             <option key={r.run_id} value={r.run_id}>
               {r.run_id}
@@ -455,18 +667,25 @@ function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]
             </option>
           ))}
         </select>
-        {result && (
+        {!overview && result && (
           <span className="truncate text-[11.5px] text-slate-500">
             {result.config.llm_provider ? `${result.config.llm_provider} · ` : ""}
             {result.config.llm_model} · {result.config.trials} trial{result.config.trials > 1 ? "s" : ""}
+            {result.config.lang === "hi" ? " · all Hindi" : ""}
           </span>
+        )}
+        {!overview && (
+          <button onClick={() => setRunId(OVERVIEW)} className="text-[11.5px] text-slate-400 hover:text-slate-200 hover:underline">
+            ← Overview
+          </button>
         )}
         <button onClick={reload} className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-slate-400 ring-1 ring-ink-700 hover:text-slate-200" title="Refresh">
           <RefreshCw size={14} />
         </button>
       </div>
-      {error && <ErrorNote>{error}</ErrorNote>}
-      {result && (
+      {overview && <OverviewResults onOpenRun={setRunId} reloadKey={runs} />}
+      {!overview && error && <ErrorNote>{error}</ErrorNote>}
+      {!overview && result && (
         <>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
             <Stat label="Pass rate" value={pct(passRate)} tone={passRate == null ? undefined : passRate >= 0.9 ? "good" : passRate >= 0.7 ? "warn" : "bad"} />
@@ -478,98 +697,16 @@ function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]
             <Stat label="Avg tone (1–5)" value={tone == null ? "—" : tone.toFixed(1)} />
           </div>
           <Card title="Results">
-            <div className="scroll-thin overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-[12.5px]">
-                <thead className="text-[10.5px] uppercase tracking-wider text-slate-500">
-                  <tr className="border-b border-ink-700/70">
-                    {["Scenario", "Trials pass", "Outcome", "Persona verdict", "Guardrails", "LLM TTFT P50 / P90", "Turns", "Trials"].map((h) => (
-                      <th key={h} className="py-2 pr-3 font-medium">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr
-                      key={r.scenario_id}
-                      onClick={() => r.trial_ids.length && setOpen({ scenario: r.scenario_id, trial: r.trial_ids[0] })}
-                      className={cx("cursor-pointer border-b border-ink-800 align-top transition-colors", open?.scenario === r.scenario_id ? "bg-ink-800" : "hover:bg-ink-850")}
-                    >
-                      <td className="py-2 pr-3">
-                        <div className="font-mono text-[12px] text-slate-100">{r.scenario_id}</div>
-                        <div className="text-[11px] text-slate-500">{r.title}</div>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <Badge tone={r.trials_pass === r.trials_total ? "green" : r.trials_pass === 0 ? "red" : "amber"}>
-                          {r.trials_pass}/{r.trials_total}
-                        </Badge>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <div className="flex flex-wrap gap-1">
-                          {[...new Set(r.outcomes)].map((o) => (
-                            <OutcomeBadge key={o} outcome={o} />
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <div className="flex flex-wrap gap-1">
-                          {r.persona.some((p) => p.verdict) ? (
-                            r.persona.map((p, i) =>
-                              p.verdict ? (
-                                <span key={i} title={p.reason ?? undefined} className="cursor-help">
-                                  <Badge tone={VERDICT_TONE[p.verdict]}>{p.verdict}</Badge>
-                                </span>
-                              ) : (
-                                <span key={i} className="text-slate-600">
-                                  —
-                                </span>
-                              ),
-                            )
-                          ) : (
-                            <span className="text-slate-600">—</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-2 pr-3 tabular-nums">{r.guardrail_violations ? <Badge tone="red">{r.guardrail_violations}</Badge> : <span className="text-slate-600">0</span>}</td>
-                      <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-slate-300">
-                        {fmtMs(r.llm_ttft_p50_ms)} <span className="text-slate-600">/</span> {fmtMs(r.llm_ttft_p90_ms)}
-                      </td>
-                      <td className="py-2 pr-3 tabular-nums text-slate-400">{r.avg_turns == null ? "—" : r.avg_turns.toFixed(1)}</td>
-                      <td className="py-2">
-                        <div className="flex flex-wrap gap-1">
-                          {r.trial_ids.map((id, i) => (
-                            <button
-                              key={id}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpen({ scenario: r.scenario_id, trial: id });
-                              }}
-                              title={`Open trial ${i + 1}`}
-                              className={cx(
-                                "rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold ring-1",
-                                r.trial_pass?.[i] ? "bg-zinc-500/15 text-zinc-300 ring-zinc-400/30" : "bg-rose-500/15 text-rose-300 ring-rose-400/30",
-                              )}
-                            >
-                              T{i + 1}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ResultsTable rows={rows} openScenario={nav.open?.scenario ?? null} onOpen={(scenario, trial) => nav.setOpen({ scenario, trial })} />
           </Card>
           <TrialDrawer
             runId={result.run_id}
-            row={openRow}
-            trialId={open?.trial ?? null}
-            onTrial={(id) => open && setOpen({ ...open, trial: id })}
-            onStep={step}
-            canStep={[openIdx > 0, openIdx >= 0 && openIdx < rows.length - 1]}
-            onClose={() => setOpen(null)}
+            row={nav.openRow}
+            trialId={nav.open?.trial ?? null}
+            onTrial={(id) => nav.open && nav.setOpen({ ...nav.open, trial: id })}
+            onStep={nav.step}
+            canStep={nav.canStep}
+            onClose={() => nav.setOpen(null)}
           />
         </>
       )}
@@ -580,7 +717,7 @@ function RunResults({ runs, runId, setRunId, reload }: { runs: EvalRunListItem[]
 export function EvalsView() {
   const { isDev } = useAppConfig();
   const [runs, setRuns] = useState<EvalRunListItem[]>([]);
-  const [runId, setRunId] = useState<string | null>(null);
+  const [runId, setRunId] = useState<string | null>(OVERVIEW);
   const [jobs, setJobs] = useState<EvalJob[]>([]);
 
   const loadRuns = useCallback(async () => {

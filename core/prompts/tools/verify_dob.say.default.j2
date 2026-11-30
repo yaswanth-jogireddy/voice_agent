@@ -4,20 +4,22 @@
     {% set amount = emi_amount | spell_number(language_code) %}
     {% set due = due_date | format_date(language_code) %}
     {% if language_code == "hi-IN" %}
+      {% set hi_loan = loan_type | replace(" EMI", "") | replace(" emi", "") %}
       {% if days_overdue > 0 %}
-        धन्यवाद {{ first_name }} जी, verification हो गया है। आपके {{ loan_type }} की {{ amount }} की EMI {{ due }} को due थी, जो अब {{ days_overdue | overdue_phrase(language_code) }} से बकाया है। क्या आप आज इसका payment कर पाएँगे?
+        धन्यवाद {{ first_name }} जी। आपके {{ hi_loan }} की {{ amount }} की EMI {{ due }} को due थी, जो अब {{ days_overdue | overdue_phrase(language_code) }} से बकाया है। क्या आप आज इसका payment कर पाएँगे?
       {% elif days_overdue == 0 %}
-        धन्यवाद {{ first_name }} जी, verification हो गया है। आपके {{ loan_type }} की {{ amount }} की EMI आज due है। क्या आप आज payment कर पाएँगे?
+        धन्यवाद {{ first_name }} जी। आपके {{ hi_loan }} की {{ amount }} की EMI आज due है। क्या आप आज payment कर पाएँगे?
       {% else %}
-        धन्यवाद {{ first_name }} जी, verification हो गया है। बस याद दिलाना था कि आपके {{ loan_type }} की {{ amount }} की EMI {{ due }} को due है। क्या आप समय पर payment कर पाएँगे?
+        धन्यवाद {{ first_name }} जी। बस याद दिलाना था कि आपके {{ hi_loan }} की {{ amount }} की EMI {{ due }} को due है। क्या आप समय पर payment कर पाएँगे?
       {% endif %}
     {% else %}
+      {% set loan_emi = loan_type if "emi" in (loan_type | lower) else loan_type ~ " EMI" %}
       {% if days_overdue > 0 %}
-        Thank you, {{ first_name }}, you're verified. Your {{ loan_type }} EMI of {{ amount }} was due on {{ due }}, and it's now {{ days_overdue | overdue_phrase(language_code) }} overdue. Would you be able to clear it today?
+        Thank you {{ first_name }}. Your {{ loan_emi }} of {{ amount }} was due on {{ due }}, and it's now {{ days_overdue | overdue_phrase(language_code) }} overdue. Would you be able to clear it today?
       {% elif days_overdue == 0 %}
-        Thank you, {{ first_name }}, you're verified. Just a quick reminder that your {{ loan_type }} EMI of {{ amount }} is due today. Will you be able to make the payment today?
+        Thank you {{ first_name }}. Just a quick reminder that your {{ loan_emi }} of {{ amount }} is due today. Will you be able to make the payment today?
       {% else %}
-        Thank you, {{ first_name }}, you're verified. This is a friendly reminder that your {{ loan_type }} EMI of {{ amount }} is due on {{ due }}. Will you be able to pay it on time?
+        Thank you {{ first_name }}. This is a friendly reminder that your {{ loan_emi }} of {{ amount }} is due on {{ due }}. Will you be able to pay it on time?
       {% endif %}
     {% endif %}
 

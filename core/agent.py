@@ -43,6 +43,22 @@ def _chunk_parts(chunk: Any) -> tuple[str, list[dict[str, str]]]:
     return delta.content or "", calls
 
 
+# One-time silent lead-in before the very first TTS frame of a call: gives Chrome's WebRTC
+# audio sink / NetEQ jitter buffer 200 ms to open and drain any initial packet burst on
+# silence instead of time-stretching (rushing) or clipping the greeting's opening word.
+GREETING_SILENCE_LEAD_IN_MS = 200
+
+
+def _silence_frame(sample_rate: int, num_channels: int, ms: int = GREETING_SILENCE_LEAD_IN_MS) -> rtc.AudioFrame:
+    samples = max(1, sample_rate * ms // 1000)
+    return rtc.AudioFrame(
+        data=bytes(samples * num_channels * 2),
+        sample_rate=sample_rate,
+        num_channels=num_channels,
+        samples_per_channel=samples,
+    )
+
+
 class LumenAgent(Agent):
     def __init__(self, ctl: CallController) -> None:
         # tools per module (core/prompts/tools/*.j2) with their Input text, built once per call
@@ -50,6 +66,7 @@ class LumenAgent(Agent):
         super().__init__(instructions=render_auth(ctl.state, ctl.today), tools=list(tool_sets["AUTH"]))
         self.ctl = ctl
         ctl.tool_sets = tool_sets
+        self._audio_primed = False
 
     # ── turn ceiling: a counter (Engine & Voice Config), never the caller's words ──
     async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage) -> None:
@@ -154,4 +171,7 @@ class LumenAgent(Agent):
                 yield tail
 
         async for frame in Agent.default.tts_node(self, clean_stream(), model_settings):
+            if not self._audio_primed:
+                self._audio_primed = True
+                yield _silence_frame(frame.sample_rate, frame.num_channels)
             yield frame

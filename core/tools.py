@@ -350,7 +350,8 @@ async def _timed(ctl: CallController, name: str, args: dict[str, Any], coro) -> 
 _NEXT_FOCUS_DESC = "Max 8 words: what your next line must address (e.g. 'answer late fee question'). Null when needs_dynamic_reply is false."
 _LANGUAGE_CODE_DESC = (
     "Optional, non-strict: 'en-IN' or 'hi-IN' if the caller clearly switched language in this turn "
-    "(so the tool speaks its line in the new language). Leave null to keep the current language."
+    "(so the tool speaks its line in the new language). A date, number or amount said in English is NOT a "
+    "switch. Leave null to keep the current language."
 )
 
 
@@ -378,7 +379,8 @@ async def verify_dob(
         Field(
             description=(
                 "Optional, non-strict: 'en-IN' or 'hi-IN' if the caller clearly switched language during "
-                "verification. Leave null to keep the current language."
+                "verification. A date of birth said in English (e.g. '30 January 1979') is NOT a switch. Leave "
+                "null to keep the current language."
             )
         ),
     ] = None,

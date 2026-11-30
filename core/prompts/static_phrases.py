@@ -24,8 +24,8 @@ from core.models import Borrower
 def opening_greeting(borrower: Borrower, language: str) -> str:
     lang = normalize_language(language)
     if lang == "hi-IN":
-        return f"नमस्ते, मैं Lumen Finance से रिया बोल रही हूँ। क्या मेरी बात {borrower.display_name('hi-IN')} जी से हो रही है?"
-    return f"Hello, this is Rhea calling from Lumen Finance. Am I speaking with {borrower.name}?"
+        return f"नमस्ते। मैं Lumen Finance से रिया बोल रही हूँ। क्या मेरी बात {borrower.display_name('hi-IN')} जी से हो रही है?"
+    return f"Hello. This is Rhea, calling from Lumen Finance. Am I speaking with {borrower.name}?"
 
 
 def verified_intro(borrower: Borrower, language: str) -> str:
@@ -37,35 +37,37 @@ def verified_intro(borrower: Borrower, language: str) -> str:
     name = borrower.first_name(lang)
     days = borrower.days_overdue
     if lang == "hi-IN":
+        hi_loan = loan.replace(" EMI", "").replace(" emi", "")
         if days > 0:
             return (
-                f"धन्यवाद {name} जी, verification हो गया है। आपके {loan} की {amount} की EMI {due} को due थी, "
+                f"धन्यवाद {name} जी। आपके {hi_loan} की {amount} की EMI {due} को due थी, "
                 f"जो अब {overdue_phrase(days, lang)} से बकाया है। क्या आप आज इसका payment कर पाएँगे?"
             )
         elif days == 0:
             return (
-                f"धन्यवाद {name} जी, verification हो गया है। आपके {loan} की {amount} की EMI आज due है। "
+                f"धन्यवाद {name} जी। आपके {hi_loan} की {amount} की EMI आज due है। "
                 f"क्या आप आज payment कर पाएँगे?"
             )
         else:
             return (
-                f"धन्यवाद {name} जी, verification हो गया है। बस याद दिलाना था कि आपके {loan} की {amount} की EMI "
+                f"धन्यवाद {name} जी। बस याद दिलाना था कि आपके {hi_loan} की {amount} की EMI "
                 f"{due} को due है। क्या आप समय पर payment कर पाएँगे?"
             )
     # en-IN (generic else for language)
+    loan_emi = loan if "emi" in loan.lower() else f"{loan} EMI"
     if days > 0:
         return (
-            f"Thank you, {name}, you're verified. Your {loan} EMI of {amount} was due on {due}, "
+            f"Thank you {name}. Your {loan_emi} of {amount} was due on {due}, "
             f"and it's now {overdue_phrase(days, lang)} overdue. Would you be able to clear it today?"
         )
     elif days == 0:
         return (
-            f"Thank you, {name}, you're verified. Just a quick reminder that your {loan} EMI of {amount} "
+            f"Thank you {name}. Just a quick reminder that your {loan_emi} of {amount} "
             f"is due today. Will you be able to make the payment today?"
         )
     else:
         return (
-            f"Thank you, {name}, you're verified. This is a friendly reminder that your {loan} EMI of "
+            f"Thank you {name}. This is a friendly reminder that your {loan_emi} of "
             f"{amount} is due on {due}. Will you be able to pay it on time?"
         )
 
@@ -114,8 +116,8 @@ def payment_link_bridge(language: str) -> str:
     """Dead-air bridge spoken while the (slow) SMS gateway call is in flight."""
     lang = normalize_language(language)
     if lang == "hi-IN":
-        return "जी, मैं अभी payment link भेज रही हूँ..."
-    return "Sure, sending that link over right now..."
+        return "जी, मैं अभी payment link भेज रही हूँ।"
+    return "Sure, sending that link over right now."
 
 
 def payment_link_sent_short(borrower: Borrower, language: str) -> str:

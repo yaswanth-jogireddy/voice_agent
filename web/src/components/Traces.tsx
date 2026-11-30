@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, Maximize2, RefreshCw, Search, SquareTerminal, Wrench } from "lucide-react";
+import { navigate } from "../router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "../api";
 import { useAppConfig } from "../appConfig";
@@ -59,7 +60,8 @@ export function TraceTranscript({ trace, onSeek }: { trace: CallTrace; onSeek?: 
 function TurnBlock({ turn: t, callId, isEval, evalRun, onSeek, cutBy = "barge-in" }: { turn: TraceTurn; callId: string; isEval: boolean; evalRun?: string; onSeek?: (sec: number) => void; cutBy?: string }) {
   const total = turnTotal(t);
   const openPlayground = usePlayground();
-  const replay = () => openPlayground?.(isEval ? { eval_run: evalRun, trial: callId, turn: t.turn_idx } : { call_id: callId, turn: t.turn_idx });
+  const replay = () =>
+    navigate(`${isEval ? `/traces/eval/${encodeURIComponent(evalRun ?? "")}/${encodeURIComponent(callId)}` : `/traces/${encodeURIComponent(callId)}`}/prompts?turn=${t.turn_idx}`);
   return (
     <div className="group rounded-xl bg-ink-900/60 px-3 py-2 ring-1 ring-ink-700/50">
       <div className="mb-1 flex items-center gap-2 text-[10.5px] text-slate-500">
@@ -139,6 +141,7 @@ function CallDrawerBody({ record, onOpenPlayground }: { record: CallRecord; onOp
             <SquareTerminal size={11} /> Open in Playground
           </button>
         )}
+
         <CallDownloads trace={trace} audioUrl={audioSrc(trace, record)} />
       </div>
       <AudioPlayer ref={player} src={audioSrc(trace, record)} />
@@ -164,6 +167,7 @@ export function TracesView() {
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const openPlayground = usePlayground();
+  const { isDev } = useAppConfig();
 
   const load = useCallback(() => {
     api
@@ -255,7 +259,7 @@ export function TracesView() {
                   return (
                     <tr
                       key={r.call_id}
-                      onClick={() => setOpenId(r.call_id)}
+                      onClick={() => (isDev ? navigate(`/traces/${encodeURIComponent(r.call_id)}`) : setOpenId(r.call_id))}
                       className={cx("cursor-pointer border-b border-ink-800 transition-colors", openId === r.call_id ? "bg-ink-800" : "hover:bg-ink-850")}
                     >
                       <td className="whitespace-nowrap py-2.5 pr-4 text-slate-400">
@@ -317,7 +321,7 @@ export function TracesView() {
               openPlayground
                 ? () => {
                     setOpenId(null);
-                    openPlayground({ call_id: open.call_id });
+                    navigate(`/traces/${encodeURIComponent(open.call_id)}/prompts`);
                   }
                 : undefined
             }

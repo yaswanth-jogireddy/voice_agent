@@ -24,6 +24,7 @@ import uuid
 from collections.abc import Awaitable
 from typing import Optional
 
+from livekit import rtc
 from livekit.agents import AgentServer, AgentSession, JobContext, JobProcess, cli, room_io
 from livekit.plugins import noise_cancellation
 
@@ -126,6 +127,25 @@ def resolve_call(ctx: JobContext) -> tuple[Borrower, str, RuntimeConfig]:
             logger.exception("invalid dispatch metadata, falling back to console borrower")
     borrower = get_borrower(settings.console_borrower_id) or load_borrowers()[0]
     return borrower, call_id, resolve(None)
+
+
+async def wait_audio_subscribed(room: rtc.Room, timeout: float) -> bool:
+    """Wait until a remote participant subscribes to the agent's audio track (at most
+    `timeout` s, then greet anyway). True if it was subscribed in time."""
+    pubs = [p for p in room.local_participant.track_publications.values() if p.kind == rtc.TrackKind.KIND_AUDIO]
+    if not pubs:
+        return False
+    t0 = time.perf_counter()
+    waits = [asyncio.ensure_future(p.wait_for_subscription()) for p in pubs]
+    done, pending = await asyncio.wait(waits, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+    for w in pending:
+        w.cancel()
+    ms = (time.perf_counter() - t0) * 1000
+    if done:
+        logger.info("caller subscribed to the agent audio after %.0f ms; greeting", ms)
+        return True
+    logger.warning("caller not subscribed to the agent audio after %.0f ms; greeting anyway", ms)
+    return False
 
 
 @server.rtc_session(agent_name=settings.livekit_agent_name)
@@ -242,8 +262,17 @@ async def entrypoint(ctx: JobContext) -> None:
 
     async def on_end_call() -> None:
         # <HANGUP>/<TRANSFER>/silence: the closing line has fully played out.
-        await finalize("HANGUP")
-        await asyncio.sleep(0.4)  # let the last data packets reach the browser
+        # End the room immediately so the caller does not sit in dead air while Jev +
+        # Gemini notes run; start the single OnceTask here so it owns the end reason and
+        # begins right away, and on_shutdown() joins it before export and ctl.aclose().
+        if silence is not None:
+            silence.stop()
+        ctl.state.end_reason = ctl.state.end_reason or "HANGUP"  # type: ignore[assignment]
+        ctl.state.ended_at = ctl.state.ended_at or time.time()
+        if telemetry is not None:
+            await telemetry.flush()
+        finalizer.start(lambda: _finalize_once("HANGUP"))
+        await asyncio.sleep(0.15)  # brief tail so final audio/transcript packets land
         try:
             await ctx.delete_room()
         except Exception:
@@ -275,6 +304,10 @@ async def entrypoint(ctx: JobContext) -> None:
         await asyncio.wait_for(ctx.wait_for_participant(), timeout=60)
     except Exception:
         pass
+    # Greet only once the caller is receiving Rhea's audio track: audio sent before the
+    # browser subscribes reaches it in a burst, and its jitter buffer plays the start back
+    # faster to catch up (the first sentence of the greeting sounded sped up).
+    await wait_audio_subscribed(ctx.room, timeout=3.0)
     ctl.greet()  # static, non-LLM opening line -> instant first audio
     asyncio.ensure_future(warm_up(llm))  # warm Gemini while the greeting plays
     silence.start()

@@ -153,7 +153,8 @@ async def bench_tts(n: int) -> None:
         for lang, texts in lines.items():
             tts = smallestai.TTS(
                 api_key=settings.smallest_api_key, model=settings.tts_model, voice_id=settings.tts_voice_id,
-                language=lang, sample_rate=settings.tts_sample_rate, max_buffer_delay_ms=settings.tts_max_buffer_delay_ms, http_session=http,
+                language=lang, sample_rate=settings.tts_sample_rate, max_buffer_delay_ms=settings.tts_max_buffer_delay_ms,
+                use_continuations=settings.tts_use_continuations, max_buffer_flush_ms=0, http_session=http,
             )
             tts.prewarm()
             await asyncio.sleep(1.0)

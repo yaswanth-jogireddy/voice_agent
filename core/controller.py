@@ -46,12 +46,15 @@ class OnceTask:
         self.name = name
         self.task: Optional[asyncio.Task] = None
 
-    def run(self, factory: Callable[[], Awaitable[Any]]) -> Awaitable[Any]:
+    def start(self, factory: Callable[[], Awaitable[Any]]) -> asyncio.Task:
         if self.task is None:
             self.task = asyncio.ensure_future(factory())
             if hasattr(self.task, "set_name"):
                 self.task.set_name(self.name)
-        return asyncio.shield(self.task)
+        return self.task
+
+    def run(self, factory: Callable[[], Awaitable[Any]]) -> Awaitable[Any]:
+        return asyncio.shield(self.start(factory))
 
 
 @dataclass(frozen=True)

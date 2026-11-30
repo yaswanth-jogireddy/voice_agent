@@ -37,6 +37,15 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+def _bool(name: str, default: bool) -> bool:
+    value = _env(name).lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
 @dataclass(frozen=True)
 class Settings:
     # LiveKit
@@ -57,6 +66,9 @@ class Settings:
     tts_speed: float = field(default_factory=lambda: _float("TTS_SPEED", 0.9))
     tts_sample_rate: int = field(default_factory=lambda: _int("TTS_SAMPLE_RATE", 24000))
     tts_max_buffer_delay_ms: int = field(default_factory=lambda: _int("TTS_MAX_BUFFER_DELAY_MS", 600))
+    # Smallest continuations protocol. Off: each reply is synthesized in one pass (even pace,
+    # pooled socket reused). On: audio is released at sentence boundaries / max_buffer_delay_ms.
+    tts_use_continuations: bool = field(default_factory=lambda: _bool("TTS_USE_CONTINUATIONS", False))
     sarvam_backup_api_key: str = field(default_factory=lambda: _env("SARVAM_BACKUP_API_KEY"))
     # LLM — conversational provider: "deepseek" (Nebius, measured TTFT median 730 ms / p90 887 ms)
     # with automatic Gemini fallback, or "gemini" (3.5 Flash-Lite, ~850–950 ms median)

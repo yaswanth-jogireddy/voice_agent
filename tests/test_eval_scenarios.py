@@ -63,7 +63,7 @@ def test_new_scenario_details_match_the_fixtures():
     assert BORROWERS["LUM-1004"]["days_overdue"] > 0 and BORROWERS["LUM-1007"]["days_overdue"] < 0  # overdue / pre-due
     assert BORROWERS["LUM-1008"]["preferred_language"] == "hi-IN" and by_id["busy_right_at_start"].language == "hi"
     assert by_id["spouse_hands_phone_partial_dob"].max_turns == 14
-    for sid, dob in [("medical_emergency_after_verify", "1975-10-19"), ("dob_plus_link_one_turn", "1988-05-14"), ("promise_far_date", "1995-12-02")]:
+    for sid, dob in [("medical_emergency_after_verify", "1975-10-19"), ("dob_plus_link_one_turn", "1988-05-14"), ("promise_far_date", "1970-02-17")]:
         assert BORROWERS[by_id[sid].borrower_id]["dob"] == dob
     for sid in ("medical_emergency_at_start", "busy_right_at_start", "unclear_speech_three_attempts"):
         assert by_id[sid].expected.verified is False

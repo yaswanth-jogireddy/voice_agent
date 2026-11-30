@@ -61,6 +61,8 @@ async def smallest_tts(text: str, language: str) -> tuple[bytes, float]:
             language=language,
             sample_rate=settings.tts_sample_rate,
             max_buffer_delay_ms=settings.tts_max_buffer_delay_ms,
+            use_continuations=settings.tts_use_continuations,
+            max_buffer_flush_ms=0,
             http_session=http,
         )
         t0 = time.perf_counter()

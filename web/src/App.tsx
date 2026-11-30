@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAppConfig } from "./appConfig";
 import { DispositionsView } from "./components/DispositionsView";
 import { EngineDrawer, EnginePill } from "./components/EngineConfig";
+import { PromptByTurn } from "./components/PromptByTurn";
 import { EvalsView } from "./components/Evals";
 import { PlaygroundProvider } from "./components/Playground";
 import { PromptView } from "./components/PromptView";
@@ -22,11 +23,11 @@ export default function App() {
   const [callActive, setCallActive] = useState(false);
 
   // demo mode = the call (Studio) + its outcomes (Traces) only: no prompt, tools, evals or full traces
-  const DEV_ONLY = new Set(["prompt", "tools", "dispositions", "evals", "evalTrial", "trace"]);
+  const DEV_ONLY = new Set(["prompt", "tools", "dispositions", "evals", "evalTrial", "trace", "turnPrompts"]);
   const shown = loaded && !isDev && DEV_ONLY.has(route.name) ? (route.name === "trace" ? "traces" : "studio") : route.name;
 
   const tab: Tab =
-    shown === "trace" || shown === "traces" ? "traces" : shown === "evalTrial" || shown === "evals" ? "evals" : shown === "prompt" ? "prompt" : shown === "tools" ? "tools" : shown === "dispositions" ? "dispositions" : "studio";
+    shown === "trace" || shown === "traces" || shown === "turnPrompts" ? "traces" : shown === "evalTrial" || shown === "evals" ? "evals" : shown === "prompt" ? "prompt" : shown === "tools" ? "tools" : shown === "dispositions" ? "dispositions" : "studio";
 
   const tabs: [Tab, string, typeof Radio][] = [
     ["studio", "Studio", Radio],
@@ -83,6 +84,9 @@ export default function App() {
         <Studio visible={tab === "studio"} onActiveChange={setCallActive} />
         {shown === "traces" && <TracesView />}
         {shown === "trace" && route.name === "trace" && <CallTraceAnalyzer callId={route.callId} />}
+        {shown === "turnPrompts" && route.name === "turnPrompts" && (
+          <PromptByTurn key={route.callId ?? `${route.runId}/${route.trialId}`} callId={route.callId} runId={route.runId} trialId={route.trialId} turn={route.turn} />
+        )}
         {shown === "prompt" && route.name === "prompt" && <PromptView params={route.params} />}
         {shown === "tools" && <ToolsView />}
         {shown === "dispositions" && <DispositionsView />}

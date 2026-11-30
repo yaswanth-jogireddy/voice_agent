@@ -97,7 +97,7 @@ def test_every_scenario_renders_cleanly(tool):
 def test_input_and_response_drive_the_output():
     out = tc.preview("verify_dob", make_borrower(), "en-IN", today=TODAY)
     rows = {r["title"]: r for r in out["modules"][0]["rows"]}
-    assert rows["Verified"]["reply"] == "tool speaks — no LLM reply" and rows["Verified"]["say"].startswith("Thank you, Rajesh")
+    assert rows["Verified"]["reply"] == "tool speaks — no LLM reply" and rows["Verified"]["say"].startswith("Thank you Rajesh")
     assert rows["Verified · dynamic"]["say"] == "" and rows["Verified · dynamic"]["reply"] == "LLM replies"
     assert "call verify_dob again" in rows["Wrong date, first attempt"]["return"]
     ptp = {r["title"]: r for r in tc.preview("record_promise_to_pay", make_borrower(), "en-IN", today=TODAY)["modules"][0]["rows"]}
@@ -121,7 +121,7 @@ def test_unverified_context_cannot_leak_loan_fields():
 
 # ── runtime ──────────────────────────────────────────────────────────────────
 async def test_edited_templates_are_used_and_empty_say_means_the_llm_replies():
-    _edit("verify_dob", "say", "Thank you, {{ first_name }}, you're verified. This is a friendly reminder",
+    _edit("verify_dob", "say", "Thank you {{ first_name }}. This is a friendly reminder",
           "Verified, {{ first_name }} ({{ response.captured_dob }}). This is a friendly reminder")
     _edit("verify_dob", "return", "The EMI reminder has ALREADY been spoken", "Custom return. The EMI reminder has ALREADY been spoken")
     ctl = make_ctl()
@@ -251,7 +251,7 @@ def test_first_message_edit_preview_and_safety_net():
     d = c.get("/api/prompt/first-message").json()
     assert d["name"] == "first_message.j2" and not d["modified"] and 'language_code == "hi-IN"' in d["content"]
     pv = c.post("/api/prompt/first-message/preview", json={"borrower_id": "LUM-1001"}).json()
-    assert pv["messages"]["en-IN"].startswith("Hello, this is Rhea") and "Rajesh Sharma" in pv["messages"]["hi-IN"]
+    assert pv["messages"]["en-IN"].startswith("Hello. This is Rhea") and "Rajesh Sharma" in pv["messages"]["hi-IN"]
     custom = '{% if language_code == "hi-IN" %}नमस्ते {{ first_name }} जी{% else %}Hi {{ first_name }}, Lumen here. {{ emi_amount }}{% endif %}'
     pv2 = c.post("/api/prompt/first-message/preview", json={"borrower_id": "LUM-1001", "content": custom}).json()
     assert pv2["messages"]["en-IN"] == "Hi Rajesh, Lumen here." and any("emi_amount" in w for w in pv2["warnings"])  # no loan field before verification
@@ -263,5 +263,5 @@ def test_first_message_edit_preview_and_safety_net():
     fm.EDIT_PATH.write_text("{{ 1/0 }}", encoding="utf-8")  # broken -> the shipped default, never silence
     ctl2 = make_ctl()
     ctl2.greet()
-    assert ctl2.spoken_log[-1]["text"].startswith("Hello, this is Rhea")
+    assert ctl2.spoken_log[-1]["text"].startswith("Hello. This is Rhea")
     assert c.post("/api/prompt/first-message/reset").json()["modified"] is False
