@@ -3,7 +3,6 @@
 > **Status:** 9 live runs, 146 simulated conversations, 29 Nov 23:37 – 30 Nov 10:58 (2026).
 > Every number below comes from a saved run: the per-run summaries are in [`evals/results/`](results/),
 > and the full transcripts and traces (`data/eval_results/run_*.json`, gitignored) open in the Evals tab.
-> There is **no full run on the final code yet**. See [Where this stands](#where-this-stands).
 
 ## Method
 
